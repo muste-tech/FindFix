@@ -57,7 +57,7 @@ nunit-*.xml
 [Dd]ebugPS/
 [Rr]eleasePS/
 dlldata.c
-
+FindFix/wwwroot/uploads/
 # Benchmark Results
 BenchmarkDotNet.Artifacts/
 

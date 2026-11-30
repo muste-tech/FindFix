@@ -9,11 +9,13 @@ public class TechnicianProfileViewModel
    public string Description {get; set;} = string.Empty;
    [Required]
    public string Location {get; set;} = string.Empty;
-   
+   [Required]
+   public string? PhoneNumber {get; set;}
    [Range(0, 60)]
    [Display (Name = "Year Of Experience")]
    public int YearsOfExperience {get; set;}
-
+   public IFormFile? ProfilePhoto {get; set;}
+   public string? ProfileImageUrl {get; set;}
    [Display (Name = "Services Offered")]
    public List<int> SelectedServiceIds {get; set;} = new();
    public List<ServiceOptionViewModel> AllServices {get; set;}= new();
@@ -28,10 +30,11 @@ public class ServiceOptionViewModel
 }
  public class QualificationInputViewModel
 {
-   [Required]
-   public string Title {get; set;} = string.Empty;
-   [Required]
-   public string Institution {get; set;} = string.Empty;
-   [Range (1950, 2100)]
-   public int Year {get; set;}
+ 
+   public string? Title {get; set;}
+
+   public string? Institution {get; set;} 
+   public string? DocumentUrl {get; set;} 
+   [Range (1950, 2100, ErrorMessage = "Year must be between 1950 and 2100")]
+   public int? Year {get; set;}
 }

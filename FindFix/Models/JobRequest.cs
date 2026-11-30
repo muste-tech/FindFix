@@ -14,6 +14,8 @@ public class JobRequest
     public string Location {get; set;} = string.Empty;
     public JobStatus Status {get; set;} = JobStatus.pending;
        public DateTime DateCreated {get; set;}
+       public string? FaultPhotoUrl{get; set;}
+       public string? ProfileImageUrl{get; set;}
 
 
 }

@@ -3,34 +3,64 @@
 @{
     ViewData["Title"] = "Find a Technician";
 }
-<h2>Find a Technician</h2>
-<form asp-controller="Customer"asp-action="Search" method="get">
-    <div class="form-group">
-    <label>What do you need help with</label>
-    <input type="text" name="serviceQuery" value="@Model.ServiceQuery" class="form-control" placeholder="plumbing">
+ <button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick="enableJobNotifications()">
+                Turn on job notifications
+            </button>
+<h2 class="mb-1">Find a Technician</h2>
+<p class="text-muted mb-4">Search by the service you need and the area you are in.</p>
+<form  asp-controller="Customer"asp-action="Search" method="get" class="card-panel mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+    <label class="form-label fw-semibold" for="serviceQuery"Service</label>
+    <input type="text" id="serviceQuery" name="serviceQuery" value="@Model.ServiceQuery" class="form-control" placeholder="e.g. plumbing">
 </div>
-<div class="form-group">
-    <label>Location</label>
-    <input type="text" name="locationQuery" value="@Model.LocationQuery" class="form-control" placeholder="Akure">
+
+<div class="col-md-3">
+     <label class="form-label fw-semibold" for="stateQuery"State</label>
+    <select  name="stateQuery" id="stateQuery" class="form-select" >
+        @foreach(var s in Model.States)
+        {
+            <option value="@s" selected="@(s == Model.SelectedState)">@s</option>
+        }
+    </select>
 </div>
-<button type="submit" class="btn btn-primary">Search</button>
+<div class="col-md-3">
+     <label class="form-label fw-semibold" for="areaQuery"Area</label>
+    <select  name="areaQuery" id="areaQuery" class="form-select" >
+        <option value="">-- Any area --</option>
+        @foreach(var a in Model.Areas)
+        {
+            <option value="@a" selected="@(a == Model.SelectedState)">@a</option>
+        }
+    </select>
+</div>
+<div class="col-md-2">
+<button type="submit" class="btn btn-brand w-100">Search</button>
+</div>
+</div>
 </form>
-<hr>
-@if (!Model.Results.Any())
+
+@if (!Model.Technicians.Any())
 {
-    <p>No Technician found. Try a different search</p>
-    
+   <div class="card-panel text-center text-muted">
+     <p class="mb-0">No technicians match your search yet. Try a different service or area.</p>
+   </div>
 }
 else
 {
-    foreach ( var tech in Model.Results)
+    <div class="row g-3">
+    @foreach ( var tech in Model.Technicians)
     {
-        <div class="border rounded p-s mb-3">
+        @if(!string.IsNullOrEmpty(tech.ProfileImageUrl))
+        {
+            <img src="@tech.ProfileImageUrl" alt="" class="rounded mb-2" style="width: 64px; height:64px; object-fit:cover;"/>
+        }
+        <div class="class="col-md-6">
         <h4><a asp-controller="Customer" asp-action="Details" asp-route-id ="@tech.Id">@tech.FullName</a></h4>
         <p>
             @if (tech.ReviewCount>0 )
             {
-                <strong>@tech.AverageRating.ToString("0.0" ) @('\u2605')</strong><text> (@tech.ReviewCount reviews)</text>
+                <strong>@tech.AverageRating.ToString("0.0" )  @('\u2605')</strong><text> (@tech.ReviewCount reviews)</text>
             }
             else{
                 <span class="badge bg-secondary">New</span>
@@ -39,8 +69,15 @@ else
         <p>@tech.Description</p>
         <p><strong>Location:</strong> @tech.Location</p>
         <p><strong>Experience:</strong> @tech.YearsOfExperience years</p>
-        <p><strong>Services:</strong> @string.Join(", ", tech.ServiceNames)</p>
+        <p><strong>Services:</strong> @tech.Services</p>
         </div>
+        
     }
+    </div>
 }
-
+@section Scripts {
+    <script>document.getElementById("stateQuery").addEventListener("change", function () {
+        this.form.submit();
+        });
+    </script>
+}

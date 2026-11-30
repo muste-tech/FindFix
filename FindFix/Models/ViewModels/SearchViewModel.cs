@@ -5,7 +5,12 @@ public class SearchViewModel
 {
     public string? ServiceQuery {get; set;}
     public string? LocationQuery {get; set;}
-    public List<TechnicianCardViewModel> Results {get; set;} = new();
+    public List<TechnicianCardViewModel> Technicians {get; set;} = new();
+    public List<string> States {get; set;} = new();
+    public List<string> Areas {get; set;} = new();
+    public string? SelectedState {get; set;}
+    public string? SelectedAreas{get; set;}
+   
 }
 public class TechnicianCardViewModel
 {
@@ -16,6 +21,7 @@ public class TechnicianCardViewModel
     public int YearsOfExperience {get; set;}
     public double AverageRating {get; set;}
     public int ReviewCount {get; set;}
+    public string Services {get; set;} ="";
     public string ProfileImageUrl {get; set;} = string.Empty;
     public List<string> ServiceNames {get; set;} = new(); 
 }

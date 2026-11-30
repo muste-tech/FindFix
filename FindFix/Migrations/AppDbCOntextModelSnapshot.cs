@@ -138,8 +138,14 @@ namespace FindFix.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("FaultPhotoUrl")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Location")
                         .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ProfileImageUrl")
                         .HasColumnType("longtext");
 
                     b.Property<int>("ServiceId")
@@ -162,6 +168,51 @@ namespace FindFix.Migrations
                     b.ToTable("JobRequests");
                 });
 
+            modelBuilder.Entity("FindFix.Models.Location", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("isActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Locations");
+                });
+
+            modelBuilder.Entity("FindFix.Models.LocationArea", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LocationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<bool>("isActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LocationId");
+
+                    b.ToTable("LocationAreas");
+                });
+
             modelBuilder.Entity("FindFix.Models.Qualification", b =>
                 {
                     b.Property<int>("Id")
@@ -175,17 +226,15 @@ namespace FindFix.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("Institution")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<int>("TechnicianId")
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int>("Year")
+                    b.Property<int?>("Year")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -494,6 +543,17 @@ namespace FindFix.Migrations
                     b.Navigation("Service");
 
                     b.Navigation("Technician");
+                });
+
+            modelBuilder.Entity("FindFix.Models.LocationArea", b =>
+                {
+                    b.HasOne("FindFix.Models.Location", "Location")
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Location");
                 });
 
             modelBuilder.Entity("FindFix.Models.Qualification", b =>

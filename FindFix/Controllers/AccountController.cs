@@ -13,20 +13,23 @@ public class AccountController : Controller
 {
    private readonly UserManager <ApplicationUser> _userManager ;
    private readonly SignInManager <ApplicationUser> _signInManager;
-   public readonly AppDbContext _context;
-   public readonly CustomerQuestionBuilder _questionBuilder;
-   public readonly TechnicianQuestionBuilder _technicianQuestionBuilder;
+   private readonly AppDbContext _context;
+   private readonly CustomerQuestionBuilder _questionBuilder;
+   private readonly TechnicianQuestionBuilder _technicianQuestionBuilder;
+   private readonly IAppEmailSender _emailSender;
+   private readonly ILogger<AccountController> _logger;
    public AccountController (UserManager <ApplicationUser> userManager,
     SignInManager <ApplicationUser> signInManager, AppDbContext context, 
     CustomerQuestionBuilder questionBuilder, 
-    TechnicianQuestionBuilder technicianQuestionBuilder)
+    TechnicianQuestionBuilder technicianQuestionBuilder, IAppEmailSender emailSender, ILogger<AccountController> logger)
    {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
         _questionBuilder = questionBuilder;
         _technicianQuestionBuilder = technicianQuestionBuilder;
- 
+        _emailSender = emailSender;
+        _logger = logger;
     }
     [HttpGet]
     public IActionResult Register ()
@@ -39,8 +42,11 @@ public class AccountController : Controller
        if (!ModelState.IsValid)
        {
         return View (model);
-       } 
-       var user = new ApplicationUser
+       }
+       await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+               var user = new ApplicationUser
        {
            UserName = model.Email,
            Email = model.Email,
@@ -58,42 +64,65 @@ public class AccountController : Controller
             return View(model);
 
        }
-       await _userManager.AddToRoleAsync(user, model.Role);
-       if (model.Role == "Customer")
+       var role = model.Role == "Technician" ? "Technician" : "Customer";
+       await _userManager.AddToRoleAsync(user, role);
+       if (role == "Customer")
        {
-        var customer = new Customer
+        _context.Customers.Add(new Customer
         {
             UserId = user.Id,
             DateRegistered = DateTime.UtcNow,
             
-        };
-        _context.Customers.Add(customer);
+        });
+        
        }
-       else if (model.Role =="Technician")
+       else if (role =="Technician")
         {
-            var technician = new Technician
+           _context.Technicians.Add(new Technician
             {
                 UserId = user.Id,
                 DateRegistered = DateTime.UtcNow,
                 IsAvailable = true
-            };
-            _context.Technicians.Add(technician);
+            });
+            
         }
         await _context.SaveChangesAsync();
-        await _signInManager.SignInAsync(user, isPersistent: false);
-        if (model.Role == "Technician")
-        {
-           return RedirectToAction ("CompleteProfile", "Technician");  
-        }
-        return RedirectToAction ("Index", "Customer");
+        await transaction.CommitAsync();
 
+        _logger.LogInformation("New {Role} registered: {Userid}", role, user.Id);
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var link = Url.Action("ConfirmEmail", "Account",
+        new {userId = user.Id, token}, Request.Scheme);
+         
+         await _emailSender.SendAsync(
+            user.Email!, 
+            "Confirm your FindFix account",
+            $"<p>Welcome to FindFix, {user.FullName}.</p>" +
+            $"<p>Please confirm your email by clicking <a href=\"{link}\">this link</p>");
+
+       
+         TempData["Message"]= "Account created. check your email to confirm it before logging in.";
+
+        return RedirectToAction ("Login");
+
+    
+        }
+        catch (Exception ex)
+        {
+            // No commitAsync was reached, so the transaction is rolled back
+            _logger.LogError(ex, "Registration failed for{Email}", model.Email);
+             ModelState.AddModelError(string.Empty, "Registration failed, pease try again");
+             return View(model);
+        }
     }
+
+    
     [HttpGet]
     public IActionResult Login()
     {
         return View();
     }
-    public async Task<IActionResult> Login(LoginViewModel model)
+    public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
         if (!ModelState.IsValid)
         {
@@ -107,6 +136,10 @@ public class AccountController : Controller
             return View(model);
         }
         var user = await _userManager.FindByEmailAsync(model.Email);
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect (returnUrl);
+        }
         if (await _userManager.IsInRoleAsync(user!, "Customer"))
         {
             return RedirectToAction("Index", "Customer");
@@ -122,7 +155,7 @@ public class AccountController : Controller
         }
          else if (await _userManager.IsInRoleAsync(user!, "Admin"))
         {
-            return RedirectToAction("Admin", "Admin");
+            return RedirectToAction("Index", "Admin");
         }
         return RedirectToAction("Index", "Home");
     }

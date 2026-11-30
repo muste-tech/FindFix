@@ -1,25 +1,60 @@
+
 @model FindFix.Models.ViewModels.TechnicianProfileViewModel
 @{
     ViewData ["Title"] = "Complete Your Profile";
+        var states =(ViewBag.States as List<string>) ?? new  List<string>();
+    var areas =(ViewBag.Areas as List<string>) ?? new  List<string>();
+    var selectedState = ViewBag.SelectedState as string ;
+
 }
 <h2>Complete Your Profile </h2>
 <p>Tell customers about your service before you start receiving job requests.</p>
-<form asp-controller="Technician" asp-action="CompleteProfile" method="Post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<form asp-controller="Technician" asp-action="CompleteProfile" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All" class="text-danger"> </div>
     <div class="form-group">
         <label asp-for="Description"></label>
         <textarea asp-for="Description" class="form-control" rows="3"></textarea>
         <span asp-validation-for="Description" class="text-danger"></span>
     </div>
-    <div class="form-group">
-        <label asp-for="Location"></label>
-        <textarea asp-for="Location" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Location" class="text-danger"></span>
+      <div class="mb-3">
+         <label asp-for="ProfilePhoto" class="form-label fw-semibold">Profile photo (optional)</label>
+         <input type="file" asp-for="ProfilePhoto" class="form-control" accept=".jpg, .jpeg, .png, .webp"/>
+         <small class="text-muted">JPG, PNG or WEBP. up to 5 MB.</small>
     </div>
+    @if(!string.IsNullOrEmpty(Model.ProfileImageUrl))
+    {
+        <img src="@Model.ProfileImageUrl" alt="Current photo" class="rounded mb-2" style="width: 96px;height: 96px;object-fit:cover;"/>
+    }
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="stateQuery">State</label>
+        <select name="stateQuery" id="stateQuery" class="form-select mb-2" onchange="this.form.method ='get';
+         this.form.action='/Technician/CompleteProfile'; this.form.submit();">
+            <option value="">-- Choose a state --</option>
+            @foreach(var s in states)
+            {
+                <option value="@s" selected="@(s == selectedState)">@s</option>
+            }
+        </select>
+
+     <label class="form-label fw-semibold" for="location">Area</label>
+        <select name="location" id="location" class="form-select" >
+            <option value="">-- Choose an area --</option>
+            @foreach(var a in areas)
+            {
+                <option value="@a" selected="@(a == Model.Location)">@a</option>
+            }
+        </select>
+    </div>
+  
     <div class="form-group">
         <label asp-for="YearsOfExperience"></label>
         <textarea asp-for="YearsOfExperience" class="form-control" rows="3"></textarea>
         <span asp-validation-for="YearsOfExperience" class="text-danger"></span>
+    </div>
+    <div class="form-group">
+        <label asp-for="PhoneNumber">Phone number (Shown to customer who booked you)</label>
+        <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 09160693906" />
+        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
     </div>
      <div class="form-group">
         <label>Services Offered</label>
@@ -38,21 +73,70 @@
         }
         <span asp-validation-for="SelectedServiceIds" class="text-danger"></span>
     </div> 
-    <h4>Qualifications</h4>
+    @{
+        var savedQuals = Model.Qualifications.Where(q => !string.IsNullOrWhiteSpace(q.Title)).ToList();
+    }
+    <div class="card-panel mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-semibold mb-0">Qualifications</h6>
+            <div>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="showQualEditor(true)">Edit</button>
+                <button type="button" class="btn btn-brand btn-sm" onclick="showQualEditor(true, true)">Add</button>
+        </div>
+    </div>
+    @if(!savedQuals.Any())
+    {
+        <p class="text-muted mb-0">No qualifications added yet. This is optional.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled mb-0" id="qualList">
+            @foreach(var q in savedQuals)
+            {
+                <li class="mb-1">
+                    <strong>@q.Title</strong>
+                    @if(!string.IsNullOrWhiteSpace(q.Institution)){<span>, @q.Institution</span>}
+                    @if(q.Year>0){<span class="text-muted">(@q.Year)</span>}
+                </li>
+            }
+        </ul>
+    }
+   
+    <div id="qualEditor" class="mt-3" style="display: none;">
     @for(int i = 0; i < Model.Qualifications.Count; i++) 
     {
-        <div class="form-group border p-2 mb-2">
-            <label >Title</label>
+        <div class="row g-2 mb-2">
+            <div class="col-md-4">
             <input asp-for="Qualifications[i].Title" class="form-control">
-            <label >Institution</label>
+            </div>
+           <div class="col-md-4">
             <input asp-for="Qualifications[i].Institution" class="form-control">
-            <label >Year</label>
+            </div>
+           <div class="col-md-4">
             <input asp-for="Qualifications[i].Year" class="form-control">
+            </div>
+           <div class="col-md-4">
             <span asp-validation-for="Qualifications[i].Year" class="text-danger"></span>
-
+             </div>
         </div>
     }
+    <small class="text-muted">Leave a row empty to skip it.</small>
+    </div>
+</div>
     <button type="submit" class="btn btn-primary">Save Profile</button>
 
 </form>
+@section Scripts{
+    <script>
+        function showQualEditor(show, addBlank) {
+            var editor = document.getElementById("qualEditor");
+            editor.style.display = show? "block" : "none";
+            if(addBlank)
+            {
+                // Blank rows are left in place; epty titles are ignored when saving
+                editor.scrollIntoView({behavior: "smooth"});
+            }
+        }
+    </script>
+}
    

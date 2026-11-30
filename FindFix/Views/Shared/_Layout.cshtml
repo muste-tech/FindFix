@@ -7,8 +7,10 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/FindFix.styles.css" asp-append-version="true" />
 </head>
+
 <body>
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
@@ -32,11 +34,11 @@
         </nav>
     </header>
     <div class="container">
-        <main role="main" class="pb-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick="enableJobNotifications()">
-                Turn on job notifications
-            </button>
-            @RenderBody()
+        <main class="container py-4">
+            <div class="card-panel">
+                      @RenderBody()\
+            </div>
+
         </main>
     </div>
 

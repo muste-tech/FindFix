@@ -15,5 +15,7 @@ public class AppDbContext:IdentityDbContext <ApplicationUser>
     public DbSet<Qualification> Qualifications {get; set;}= null!;
     public DbSet<JobRequest> JobRequests {get; set;}= null!;
     public DbSet<Review> Reviews {get; set;}= null!;
+    public DbSet<Location> Locations {get; set;} = null!;
+    public DbSet<LocationArea> LocationAreas {get; set;} = null!;
 
 }

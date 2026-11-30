@@ -20,5 +20,5 @@ public class TechnicianDetailsViewModel
     {
         public string Title {get; set;} = string.Empty;
         public string Institution {get; set;} = string.Empty;
-        public int Year {get; set;}
+        public int? Year {get; set;}
     }

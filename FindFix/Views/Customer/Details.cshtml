@@ -16,7 +16,14 @@ else{
 <p><strong>Location :</strong> @Model.Location</p>
 <p><Strong>Experience :</Strong> @Model.YearsOfExperience years</p>
 <p><strong>Services :</strong> @string.Join(", ", Model.ServiceNames)</p>
-
+ @if (ViewBag.CanSeePhone == true)
+ {
+    <p><strong>Phone:</strong>@ViewBag.Phone</p>
+ }
+ else
+ {
+    <p class="text-muted">The phone number is shown after you have a job with this technician.</p>
+ }
 <h4>Qualifications</h4>
 @if(!Model.Qualifications.Any())
 {
@@ -29,6 +36,30 @@ else{
                 <li>@q.Title - @q.Institution (@q.Year)</li>
         }
     </ul>
+}
+@{
+    var reviews = (List <FindFix.Models.ViewModels.ReviewRow>) ViewBag.Reviews ?? new();
+}
+<h4 class="mt-4">Reviews</h4>
+@if(!reviews.Any())
+{
+    <p class="text-muted">No reviews yet</p>
+}
+else{
+    @foreach(var r in reviews)
+    {
+        <div class="border-bottom py-2">
+            <div>
+                <strong>@r.CustomerName</strong>
+                <span class="text-warning">@(new string( '\u2605', r.Rating))</span> 
+                <small class="text-muted">@r.DateCreated.ToString("dd MMM yyyy")</small>
+            </div>
+            @if(!string.IsNullOrWhiteSpace(r.Comment))
+            {
+                <p class="mb-0">@r.Comment</p>
+            }
+        </div>
+    }
 }
 <a asp-controller="Customer" asp-action="RequestJob" asp-route-technicianId="@Model.Id" class="btn btn-primary">Request this Technician</a>
 <a asp-controller="Customer" asp-action="Search" class="btn btn-secondary">Back to Search</a>

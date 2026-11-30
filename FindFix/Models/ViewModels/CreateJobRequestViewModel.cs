@@ -5,6 +5,7 @@ namespace FindFix.Models.ViewModels;
     {
        public int TechnicianId {get; set;}
        public string TechnicianName {get; set;} = string.Empty;
+       public IFormFile? FaultPhoto{get; set;}
        [Required]
        public int ServiceId {get; set;}
        public List<ServiceOptionViewModel>AvailableServices {get; set;} = new();

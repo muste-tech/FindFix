@@ -9,6 +9,7 @@ using FindFix.Services;
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>  options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+builder.Services.AddTransient<IAppEmailSender, AppEmailSender>();
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
     options.Lockout.AllowedForNewUsers = true;
@@ -28,6 +29,7 @@ builder.Services.AddSession( Options=>
     });
     builder.Services.AddScoped<CustomerQuestionBuilder>();
     builder.Services.AddScoped<TechnicianQuestionBuilder>();
+    builder.Services.AddScoped<ImageServer>();
     
 var app = builder.Build();
 
