@@ -9,7 +9,8 @@ public class TechnicianDetailsViewModel
     public double AverageRatng {get; set;}
     public int ReviewCount {get; set;}
     public string ProfileImageUrl {get; set;} = string.Empty;
-    public List<string> ServiceNames {get; set;}= new();
+    public bool IsVerified {get; set;}
+    public List<string> ServiceNames {get; set;} = new();
     public List<QualificationDisplayViewModel> Qualifications {get; set;} = new();
 
 

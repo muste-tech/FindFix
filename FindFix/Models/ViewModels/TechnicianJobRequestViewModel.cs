@@ -9,4 +9,5 @@ public class TechnicianJobRequestViewModel
     public string Location {get; set;}= string.Empty;
     public JobStatus Status ;
     public DateTime DateCreated {get; set;}
+    public string? FaultPhotoUrl {get; set;}
 }

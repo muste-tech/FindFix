@@ -1,45 +1,65 @@
-
 @model List<FindFix.Models.ViewModels.TechnicianJobRequestViewModel>
-    @{
-        ViewData["Title"] = "Job Request";
-    }
-    <h2>Job Requests</h2>
-    @if (!Model.Any())
+@{
+    ViewData["Title"] = "Job Requests";
+}
+<h2>Job Requests</h2>
+@if (!Model.Any())
+{
+    <p class="text-muted">No job requests yet.</p>
+}
+else
+{
+    foreach(var req in Model)
     {
-        <p>No job requests yet.</p>
-    }
-    else{
-        foreach(var req in Model)
+        var statusClass = req.Status switch
         {
-            <div class="border rounded p-3 mb-3">
-                <p><strong>Customer:</strong> @req.CustomerName</p>
-                <p><strong>Service:</strong> @req.ServiceName</p>
-                <p><strong>Description:</strong> @req.Description</p>
-                <p><strong>Location:</strong> @req.Location</p>
-                <p><strong>Status:</strong> @req.Status</p>
-                <p><strong>Revieved:</strong> @req.DateCreated.ToString("dd MMM yyyy")</p>
-                @if(req.Status== JobStatus.pending)
-                {
-                    <form asp-controller="Technician" asp-action="Accept" asp-route-Id="@req.Id" method="post" style="display:inline;">
-                        <button type="submit" class="btn btn-secondary">Accept</button>
-                    </form>
-                     <form asp-controller="Technician" asp-action="Decline" asp-route-Id="@req.Id" method="post" style="display:inline;">
-                        <button type="submit" class="btn btn-secondary">Decline</button>
-                    </form>
-
-                }
-                else if (req.Status == JobStatus.Accepted)
-                {
-                     <form asp-controller="Technician" asp-action="StartJob" asp-route-Id="@req.Id" method="post" class="mt-2"">
-                        <button type="submit" class="btn btn-primary btn-sm">Start Job</button>
-                    </form>
-                }
-                else if(req.Status== JobStatus.InProgress)
-                {
-                    <form asp-controller="Technician" asp-action="Complete" asp-route-Id="@req.Id" method="post" style="display:inline;">
-                        <button type="submit" class="btn btn-secondary">Mark as Completed</button>
-                    </form>
-                }
+            FindFix.Models.JobStatus.pending => "bg-secondary",
+            FindFix.Models.JobStatus.Accepted => "bg-info text-dark",
+            FindFix.Models.JobStatus.InProgress => "bg-primary",
+            FindFix.Models.JobStatus.Completed => "bg-success",
+            FindFix.Models.JobStatus.Declined => "bg-danger",
+            _ => "bg-secondary"
+        };
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <p class="mb-1"><strong>Customer:</strong> @req.CustomerName</p>
+                    <p class="mb-1"><strong>Service:</strong> @req.ServiceName</p>
+                    <p class="mb-1"><strong>Location:</strong> @req.Location</p>
+                </div>
+                <span class="badge @statusClass">@req.Status</span>
             </div>
-        }
+            <p class="mb-1"><strong>Description:</strong> @req.Description</p>
+            @if (!string.IsNullOrEmpty(req.FaultPhotoUrl))
+            {
+                <div class="mb-2">
+                    <a href="@req.FaultPhotoUrl" target="_blank">
+                        <img src="@req.FaultPhotoUrl" alt="Fault photo" class="img-thumbnail" style="max-width:120px;" />
+                    </a>
+                </div>
+            }
+            <p class="mb-2 text-muted"><small>Received: @req.DateCreated.ToString("dd MMM yyyy")</small></p>
+            @if(req.Status == FindFix.Models.JobStatus.pending)
+            {
+                <form asp-controller="Technician" asp-action="Accept" asp-route-id="@req.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-brand btn-sm">Accept</button>
+                </form>
+                <form asp-controller="Technician" asp-action="Decline" asp-route-id="@req.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Decline</button>
+                </form>
+            }
+            else if (req.Status == FindFix.Models.JobStatus.Accepted)
+            {
+                <form asp-controller="Technician" asp-action="StartJob" asp-route-id="@req.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-brand btn-sm">Start Job</button>
+                </form>
+            }
+            else if (req.Status == FindFix.Models.JobStatus.InProgress)
+            {
+                <form asp-controller="Technician" asp-action="Complete" asp-route-id="@req.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-brand btn-sm">Mark as Completed</button>
+                </form>
+            }
+        </div>
     }
+}

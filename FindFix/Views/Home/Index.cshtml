@@ -2,19 +2,45 @@
     ViewData["Title"] = "FindFix";
 }
 
-<section class="hero">
+<section class="hero mb-4">
     <div class="hero-content">
-        <h1>Find the right person to fix it</h1>
-        <p>Find trusted local professionals for your repair and service needs
-        </p>
-        <div class="search-box">
-            <input type="text" placeholder="What do you need help with?">
-            <input type="text" placeholder="Enter your location"> 
-        </div> <br> <br>
-        <button type="button">
-               Search
-        </button>
+        <h1 class="mb-2">Find the right person to fix it</h1>
+        <p class="mb-4">Find trusted local professionals for your repair and service needs.</p>
+        <form asp-controller="Customer" asp-action="Search" method="get">
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <input type="text" name="serviceQuery" class="form-control form-control-lg"
+                           placeholder="What do you need help with?" aria-label="Service" />
+                </div>
+                <div class="col-md-5">
+                    <input type="text" name="areaQuery" class="form-control form-control-lg"
+                           placeholder="Your area, e.g. Ibadan" aria-label="Area" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-brand btn-lg w-100">Search</button>
+                </div>
+            </div>
+        </form>
     </div>
-
-      
 </section>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card-panel h-100">
+            <h3 class="h5">Search by skill and area</h3>
+            <p class="text-muted mb-0">Filter technicians by the service you need and the area you are in.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-panel h-100">
+            <h3 class="h5">Send a job request</h3>
+            <p class="text-muted mb-0">Describe the problem and add a photo so the technician knows what to expect.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-panel h-100">
+            <h3 class="h5">Review the work</h3>
+            <p class="text-muted mb-0">After a job is completed, leave a rating so good work gets noticed.</p>
+        </div>
+    </div>
+</div>

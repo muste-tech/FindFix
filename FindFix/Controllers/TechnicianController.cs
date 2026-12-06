@@ -102,8 +102,8 @@ namespace FindFix.Controllers;
     }
   
    [HttpPost]
-   
-   public async Task<IActionResult> CompleteProfile(TechnicianProfileViewModel model)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompleteProfile(TechnicianProfileViewModel model)
     {
          _logger.LogInformation("Profile POST: photo ={Hasphoto}, valid={Valid}",
           model.ProfilePhoto != null, ModelState.IsValid);
@@ -135,6 +135,13 @@ namespace FindFix.Controllers;
             return View(model);
         }
 
+         // Keep the existing photo when the edit form is submitted without a new one
+         model.ProfileImageUrl ??= await _context.Technicians
+             .Where(t => t.UserId == _userManager.GetUserId(User))
+             .Select(t => t.ProfileImageUrl)
+             .FirstOrDefaultAsync();
+
+
          var UserId = _userManager.GetUserId(User);
          var technician = await _context.Technicians
          .Include (t => t.Services)
@@ -153,12 +160,13 @@ namespace FindFix.Controllers;
          technician.Qualifications.Clear();
          foreach (var q in model.Qualifications.Where(q => !string.IsNullOrWhiteSpace(q.Title)))
          {
+            var documentPath = await _imageSaver.SaveDocumentAsync(q.Document, "certificates");
             technician.Qualifications.Add(new Qualification
             {
-                Title= q.Title.Trim(),
+                Title= q.Title!.Trim(),
                 Institution = q.Institution?.Trim(),
-                Year = q.Year
-
+                Year = q.Year,
+                DocumentUrl = documentPath ?? q.DocumentUrl ?? string.Empty
             });
          }
           technician.Services.Clear();
@@ -194,6 +202,7 @@ namespace FindFix.Controllers;
             return NotFound();
         }
         var requests = await _context.JobRequests
+        .Include(j=>j.Review)
         .Include(j=>j.Customer).ThenInclude(c=>c.User)
         .Include(j=>j.Service)
         .Where(j=>j.TechnicianId==technician.Id)
@@ -206,16 +215,19 @@ namespace FindFix.Controllers;
             Description = j.Description,
             Location = j.Location,
             Status = j.Status,
-            DateCreated = j.DateCreated
+            DateCreated = j.DateCreated,
+            FaultPhotoUrl = j.FaultPhotoUrl
         }).ToListAsync();
         return View(requests);
     }
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Accept (int Id)
     {
         return await UpdateStatus(Id, JobStatus.Accepted);
     }
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline (int Id)
     {
         return await UpdateStatus(Id, JobStatus.Declined);
@@ -244,6 +256,7 @@ namespace FindFix.Controllers;
       return RedirectToAction("Requests");
     }
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Complete (int id)
     {
         var userId = _userManager.GetUserId(User);

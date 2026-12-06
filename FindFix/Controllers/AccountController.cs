@@ -1,47 +1,51 @@
+using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using FindFix.Data;
 using FindFix.Models;
 using FindFix.Models.ViewModels;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.EntityFrameworkCore;
 using FindFix.Services;
-using System.ComponentModel;
 
 namespace FindFix.Controllers;
+[Authorize]
 public class AccountController : Controller
 {
-   private readonly UserManager <ApplicationUser> _userManager ;
-   private readonly SignInManager <ApplicationUser> _signInManager;
+   private readonly UserManager<ApplicationUser> _userManager;
+   private readonly SignInManager<ApplicationUser> _signInManager;
    private readonly AppDbContext _context;
-   private readonly CustomerQuestionBuilder _questionBuilder;
-   private readonly TechnicianQuestionBuilder _technicianQuestionBuilder;
    private readonly IAppEmailSender _emailSender;
+   private readonly IWebHostEnvironment _env;
    private readonly ILogger<AccountController> _logger;
-   public AccountController (UserManager <ApplicationUser> userManager,
-    SignInManager <ApplicationUser> signInManager, AppDbContext context, 
-    CustomerQuestionBuilder questionBuilder, 
-    TechnicianQuestionBuilder technicianQuestionBuilder, IAppEmailSender emailSender, ILogger<AccountController> logger)
+   public AccountController(UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager, AppDbContext context,
+    IAppEmailSender emailSender, IWebHostEnvironment env, ILogger<AccountController> logger)
    {
         _userManager = userManager;
         _signInManager = signInManager;
         _context = context;
-        _questionBuilder = questionBuilder;
-        _technicianQuestionBuilder = technicianQuestionBuilder;
         _emailSender = emailSender;
+        _env = env;
         _logger = logger;
-    }
+   }
+
+    [AllowAnonymous]
     [HttpGet]
-    public IActionResult Register ()
+    public IActionResult Register()
     {
         return View();
     }
+
+    [AllowAnonymous]
     [HttpPost]
-    public async Task<IActionResult> Register (RegisterViewModel model)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
     {
        if (!ModelState.IsValid)
        {
-        return View (model);
+        return View(model);
        }
        await using var transaction = await _context.Database.BeginTransactionAsync();
         try
@@ -51,7 +55,6 @@ public class AccountController : Controller
            UserName = model.Email,
            Email = model.Email,
            FullName = model.FullName
-
        };
 
        var result = await _userManager.CreateAsync(user, model.Password);
@@ -62,7 +65,6 @@ public class AccountController : Controller
                 ModelState.AddModelError(string.Empty, error.Description);
             }
             return View(model);
-
        }
        var role = model.Role == "Technician" ? "Technician" : "Customer";
        await _userManager.AddToRoleAsync(user, role);
@@ -72,11 +74,9 @@ public class AccountController : Controller
         {
             UserId = user.Id,
             DateRegistered = DateTime.UtcNow,
-            
         });
-        
        }
-       else if (role =="Technician")
+       else if (role == "Technician")
         {
            _context.Technicians.Add(new Technician
             {
@@ -84,44 +84,109 @@ public class AccountController : Controller
                 DateRegistered = DateTime.UtcNow,
                 IsAvailable = true
             });
-            
         }
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        _logger.LogInformation("New {Role} registered: {Userid}", role, user.Id);
+        _logger.LogInformation("New {Role} registered: {UserId}", role, user.Id);
+
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var link = Url.Action("ConfirmEmail", "Account",
-        new {userId = user.Id, token}, Request.Scheme);
-         
-         await _emailSender.SendAsync(
-            user.Email!, 
+            new { userId = user.Id, token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)) },
+            Request.Scheme)!;
+
+        var sent = await _emailSender.SendAsync(
+            user.Email!,
             "Confirm your FindFix account",
             $"<p>Welcome to FindFix, {user.FullName}.</p>" +
-            $"<p>Please confirm your email by clicking <a href=\"{link}\">this link</p>");
+            $"<p>Please confirm your email by clicking <a href=\"{link}\">this link</a>.</p>");
 
-       
-         TempData["Message"]= "Account created. check your email to confirm it before logging in.";
+        if (sent)
+        {
+            TempData["Message"] = "Account created. Check your email to confirm it before logging in.";
+        }
+        else if (_env.IsDevelopment())
+        {
+            // Local development without a mail server: show the link so signup is not a dead end.
+            _logger.LogWarning("Confirmation email not sent. Link: {Link}", link);
+            TempData["ConfirmLink"] = link;
+            TempData["Message"] = "Mail server not configured. Use the confirmation link below to finish signing up.";
+        }
+        else
+        {
+            TempData["Message"] = "Account created, but we could not send the confirmation email. Please contact support.";
+        }
 
-        return RedirectToAction ("Login");
-
-    
+        return RedirectToAction("Login");
         }
         catch (Exception ex)
         {
             // No commitAsync was reached, so the transaction is rolled back
-            _logger.LogError(ex, "Registration failed for{Email}", model.Email);
-             ModelState.AddModelError(string.Empty, "Registration failed, pease try again");
+            _logger.LogError(ex, "Registration failed for {Email}", model.Email);
+             ModelState.AddModelError(string.Empty, "Registration failed, please try again");
              return View(model);
         }
     }
 
-    
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ConfirmEmail(string? userId, string? token)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+        {
+            return RedirectToAction("InvalidConfirmation");
+        }
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null)
+        {
+            return RedirectToAction("InvalidConfirmation");
+        }
+        if (user.EmailConfirmed)
+        {
+            TempData["Message"] = "Your email is already confirmed. You can log in.";
+            return RedirectToAction("Login");
+        }
+
+        string decoded;
+        try
+        {
+            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
+        }
+        catch (FormatException)
+        {
+            return RedirectToAction("InvalidConfirmation");
+        }
+
+        var result = await _userManager.ConfirmEmailAsync(user, decoded);
+        if (!result.Succeeded)
+        {
+            _logger.LogWarning("Email confirmation failed for {UserId}: {Errors}",
+                userId, string.Join("; ", result.Errors.Select(e => e.Description)));
+            TempData["Message"] = "That confirmation link has expired. Log in to request a new one.";
+            return RedirectToAction("Login");
+        }
+
+        TempData["Message"] = "Email confirmed. You can log in now.";
+        return RedirectToAction("Login");
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult InvalidConfirmation()
+    {
+        return View();
+    }
+
+    [AllowAnonymous]
     [HttpGet]
     public IActionResult Login()
     {
         return View();
     }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
     {
         if (!ModelState.IsValid)
@@ -138,9 +203,9 @@ public class AccountController : Controller
         if(result.IsLockedOut)
         {
             ModelState.AddModelError("", "Too many failed attempts, try again later");
-            return View (model) ; 
+            return View (model) ;
         }
-       
+
             if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Invalid Email or Password");
@@ -170,172 +235,144 @@ public class AccountController : Controller
         }
         return RedirectToAction("Index", "Home");
     }
-      public async Task<IActionResult> Logout ()
-      {
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout ()
+    {
         await _signInManager.SignOutAsync();
         return RedirectToAction ("Index", "Home");
-      }
-      [HttpGet]
-      public  IActionResult ForgotPassword()
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword()
     {
         return View();
     }
+
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
-       public async Task< IActionResult > ForgotPassword(string email)
+    public async Task<IActionResult> ForgotPassword(string email)
     {
-        var user = await _userManager.FindByEmailAsync(email);
-        // Don't reveal whether the account exists
-        if (user == null)
+        if (string.IsNullOrWhiteSpace(email))
         {
-            return RedirectToAction("ForgotPasswordConfirmation");
-        }
-        if (await _userManager.IsLockedOutAsync(user))
-        {
-            TempData["Message"] ="Too many wrong answers, please try again in 30 minutes.";
-            return RedirectToAction("ForgotPassword");
-        }
-        // The lock has ended, so start a fresh count
-       if (await _userManager.GetAccessFailedCountAsync(user) >= 3)
-       {
-        await _userManager.ResetAccessFailedCountAsync(user);
-       }
-        List<SecurityQuestion>? questions = null;
-        var customer = await _context.Customers.FirstOrDefaultAsync(c => c.UserId == user.Id);
-        if (customer != null)
-        {
-            questions = await _questionBuilder.BuildAsync(customer);
-        }
-        else
-        {
-            var technician = await _context.Technicians.FirstOrDefaultAsync(c => c.UserId == user.Id);  
-              if (technician != null)
-        {
-            questions = await _technicianQuestionBuilder.BuildAsync(technician);
-        }
-        }
-        if (questions == null || questions.Count == 0)
-        {
-            return RedirectToAction("ForgotPasswordComfirmation");
+            return View();
         }
 
-        // Store only what the server needs: the user, the questions, and the correct answer
-        HttpContext.Session.SetString("ResetUserId", user.Id);
-        HttpContext.Session.SetString("ResetQuestions", System.Text.Json.JsonSerializer.Serialize(questions));
+        var user = await _userManager.FindByEmailAsync(email.Trim());
 
-        return RedirectToAction("AnswerQuestions");
+        // Never reveal whether an account exists: always end on the same page.
+        // The email is only sent when the account is there and confirmed.
+        if (user != null && await _userManager.IsEmailConfirmedAsync(user))
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var link = Url.Action("ResetPassword", "Account",
+                new { email = user.Email, token = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token)) },
+                Request.Scheme)!;
+
+            var sent = await _emailSender.SendAsync(
+                user.Email!,
+                "Reset your FindFix password",
+                $"<p>Hello {user.FullName},</p>" +
+                $"<p>Use this link to choose a new password. It can only be used for a short time.</p>" +
+                $"<p><a href=\"{link}\">Reset my password</a></p>" +
+                "<p>If you did not ask for this, you can ignore this message.</p>");
+
+            if (!sent && _env.IsDevelopment())
+            {
+                _logger.LogWarning("Password reset email not sent. Link: {Link}", link);
+                TempData["DevResetLink"] = link;
+            }
+        }
+
+        return RedirectToAction("ForgotPasswordConfirmation");
     }
+
+    [AllowAnonymous]
+    [HttpGet]
     public IActionResult ForgotPasswordConfirmation()
     {
         return View();
     }
+
+    [AllowAnonymous]
     [HttpGet]
-    public async Task < IActionResult > AnswerQuestions()
+    public async Task<IActionResult> ResetPassword(string? email, string? token)
     {
-        var json = HttpContext.Session.GetString("ResetQuestions");
-        var userId =  HttpContext.Session.GetString("ResetUserId");
-        if (json == null || userId == null)
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(token))
         {
             return RedirectToAction("ForgotPassword");
         }
-        var user = await _userManager.FindByIdAsync(userId);
-        var failed = user == null ? 0 : await _userManager.GetAccessFailedCountAsync(user);
-        var questions = System.Text.Json.JsonSerializer.Deserialize<List<SecurityQuestion>>(json) ?? new();
-        ViewBag.AttemptsLeft = 3 - failed;
-        return View(questions);
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user == null || !await IsTokenValidAsync(user, token))
+        {
+            TempData["Message"] = "That reset link is invalid or has expired. Please request a new one.";
+            return RedirectToAction("ForgotPassword");
+        }
+        ViewBag.Email = user.Email;
+        ViewBag.Token = token;
+        return View();
     }
+
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> AnswerQuestions(IFormCollection form)
+    public async Task<IActionResult> ResetPassword(string email, string token, string password, string confirmPassword)
     {
-        var json = HttpContext.Session.GetString("ResetQuestions");
-        var userId = HttpContext.Session.GetString("ResetUserId");
-        if (json == null || userId==null)
+        var user = string.IsNullOrWhiteSpace(email) ? null : await _userManager.FindByEmailAsync(email);
+        if (user == null || string.IsNullOrWhiteSpace(token) || !await IsTokenValidAsync(user, token))
         {
+            TempData["Message"] = "That reset link is invalid or has expired. Please request a new one.";
             return RedirectToAction("ForgotPassword");
         }
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null)
+
+        ViewBag.Email = user.Email;
+        ViewBag.Token = token;
+
+        if (password != confirmPassword)
         {
+            ViewBag.Error = "The passwords do not match.";
+            return View();
+        }
+
+        string decoded;
+        try
+        {
+            decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
+        }
+        catch (FormatException)
+        {
+            TempData["Message"] = "That reset link is invalid. Please request a new one.";
             return RedirectToAction("ForgotPassword");
         }
-        if (await _userManager.IsLockedOutAsync(user))
+
+        var result = await _userManager.ResetPasswordAsync(user, decoded, password);
+        if (!result.Succeeded)
         {
-            HttpContext.Session.Clear();
-            TempData["Message"]="This account has been temporary locked, please try agin after 30 minutes";
-            return RedirectToAction("ForgotPassword");
-        }
-        var questions = System.Text.Json.JsonSerializer.Deserialize<List<SecurityQuestion>>(json) ?? new();
-        // Count correct answers. Each radio group is named q0, q1, q2.......
-        int correct = 0;
-        for (int i = 0; i < questions.Count; i++)
-        {
-            var chosen = form["q" + i].ToString();
-            if (chosen == questions[i].CorrectAnswer)
-            {
-                correct++;
-            }
-        }
-        // Need 2 correct or every question if there are fewer than 2
-        int needed= Math.Min(2, questions.Count);
-        if (correct >= needed)
-        {
-            await _userManager.ResetAccessFailedCountAsync(user);
-            HttpContext.Session.SetString("ResetVerified", "true");
-            return RedirectToAction("ResetPassword");
-        } 
-        // wrong answers: identity counts them on the account
-        await _userManager.AccessFailedAsync(user);
-        if(await _userManager.IsLockedOutAsync(user))
-        {
-            HttpContext.Session.Clear();
-              TempData["Message"] = "Too many wrong answers, please try again in 30 minutes";
-            return RedirectToAction("ForgotPassword");
-        }
-        var attemptsLeft =  _userManager.Options.Lockout.MaxFailedAccessAttempts - await _userManager.GetAccessFailedCountAsync(user);
-        ViewBag.AttemptsLeft =  attemptsLeft;
-        ViewBag.Error = "Some answers were wrong. Try again ";
-        return View (questions);
-    }    
-        [HttpGet]
-        public IActionResult ResetPassword()
-       {
-           if (HttpContext.Session.GetString("ResetVerified") != "true")
-           {
-             return RedirectToAction("ForgotPassword");
-           }
-           return View();
-       }
-       [HttpPost]
-       [ValidateAntiForgeryToken]
-       public async Task<IActionResult> ResetPassword(string password, string confirmPassword)
-    {
-        if (HttpContext.Session.GetString("ResetVerified") != "true")
-           {
-             return RedirectToAction("ForgotPassword");
-           }
-           if (password != confirmPassword)
-           {
-             ViewBag.Error ="The message do not match";
-             return View();
-           }
-           var userId = HttpContext.Session.GetString("ResetUserId");
-           var user = await _userManager.FindByIdAsync(userId?? "");
-           if (user == null)
-           {
-             return RedirectToAction ("ForgotPassword");
-           }
-        //    Identity handles the reset token, so this is a directpassword change
-         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-         var result = await _userManager.ResetPasswordAsync(user, token, password);
-         if (!result.Succeeded)
-         {
             ViewBag.Error = string.Join(" ", result.Errors.Select(e => e.Description));
             return View();
-         }
-        //  Clear the reset session so it can't be reused
-        HttpContext.Session.Clear();
-        TempData ["Message"] ="Your password has been changed, You can log in now";
+        }
+
+        TempData["Message"] = "Your password has been changed. You can log in now.";
         return RedirectToAction("Login");
- }
+    }
+
+    private async Task<bool> IsTokenValidAsync(ApplicationUser user, string encodedToken)
+    {
+        try
+        {
+            var decoded = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(encodedToken));
+            return await _userManager.VerifyUserTokenAsync(
+                user,
+                _userManager.Options.Tokens.PasswordResetTokenProvider,
+                UserManager<ApplicationUser>.ResetPasswordTokenPurpose,
+                decoded);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
 }

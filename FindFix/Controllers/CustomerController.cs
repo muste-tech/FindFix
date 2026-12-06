@@ -169,6 +169,7 @@ namespace FindFix.Controllers;
                 AverageRating = t.AverageRating,
                 ReviewCount = t.ReviewCount,
                 ProfileImageUrl = t.ProfileImageUrl,
+                IsVerified = t.IsVerified,
                 Services = string.Join(", ", t.Services.Select(s => s.Name))
             }).ToList(),
             ServiceQuery =serviceQuery,
@@ -215,11 +216,12 @@ namespace FindFix.Controllers;
             AverageRatng = technician.AverageRating,
             ReviewCount = technician.ReviewCount,
             ProfileImageUrl = technician.ProfileImageUrl,
+            IsVerified = technician.IsVerified,
             ServiceNames = technician.Services.Select(s=> s.Name).ToList(),
             Qualifications = technician.Qualifications.Select(q=> new QualificationDisplayViewModel
             {
-                Title = q.Title,
-                Institution = q.Institution,
+                Title = q.Title ?? string.Empty,
+                Institution = q.Institution ?? string.Empty,
                 Year = q.Year
             }).ToList()
         };
@@ -262,6 +264,7 @@ namespace FindFix.Controllers;
    }
    [Authorize (Roles = "Customer")]
    [HttpPost]
+   [ValidateAntiForgeryToken]
    public async Task <IActionResult> RequestJob (CreateJobRequestViewModel model)
     {
         var technician = await _context.Technicians
@@ -278,6 +281,12 @@ namespace FindFix.Controllers;
          }).ToList();
          if(!ModelState.IsValid)
         {
+            return View(model);
+        }
+        // The customer may only pick a service this technician actually offers
+        if (!technician.Services.Any(s => s.Id == model.ServiceId))
+        {
+            ModelState.AddModelError(nameof(model.ServiceId), "Please choose one of this technician's services.");
             return View(model);
         }
         var userId = _userManager.GetUserId(User);
@@ -381,8 +390,8 @@ public async Task<IActionResult> CancelRequest(int id)
          return View(model);
     }
      [Authorize (Roles = "Customer")]
-    [HttpPost]
-   
+     [HttpPost]
+     [ValidateAntiForgeryToken]
     public async Task<IActionResult> LeaveReview(LeaveReviewViewModel model)
     {
     

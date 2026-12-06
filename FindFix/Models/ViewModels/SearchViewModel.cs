@@ -23,5 +23,6 @@ public class TechnicianCardViewModel
     public int ReviewCount {get; set;}
     public string Services {get; set;} ="";
     public string ProfileImageUrl {get; set;} = string.Empty;
+    public bool IsVerified {get; set;}
     public List<string> ServiceNames {get; set;} = new(); 
 }

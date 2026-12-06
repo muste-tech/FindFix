@@ -8,7 +8,8 @@
 {
     <div class="alert alert-info">@TempData["Message"]</div>
 }
- <h3 class="mt-4"> Technicians (@Model.Technicians.Count)</h3>
+ <a asp-controller="Admin" asp-action="Locations" class="btn btn-brand mb-3">Manage States and Areas</a>
+ <h3 class="mt-4">Technicians (@Model.Technicians.Count)</h3>
  @if (!Model.Technicians.Any())
  {
     <p>No technicians have registered yet.</p>
@@ -76,7 +77,7 @@
                 </td>
                 <td>@t.Joined.ToString("dd MMM yyyy")</td>
                 <td>
-                    <form asp-controller="Admin" asp-action="ToggleVerified" asp-route-id="@t.Id" method="post">
+                    <form asp-controller="Admin" asp-action="ToggleVerification" asp-route-id="@t.Id" method="post">
                     <button type="submit" class="btn btn-sm @(t.IsVerified ? "btn-outline-danger": "btn-success")">
                         @(t.IsVerified ? "Remove" : "Verify")
                     </button>
@@ -89,7 +90,7 @@
    </table>
     </div>
  }
-  <h3 class="mt-5">Customers (@Model.Customers.Count)</h3>
+ <h3 class="mt-5">Customers (@Model.Customers.Count)</h3>
   @if (!Model.Customers.Any())
   {
     <p>No customers have registered yet.</p>
@@ -131,5 +132,5 @@
    </div>
   }
  <form asp-controller="Account" asp-action="Logout" method="post">
-    <button type="submit" class="btn-btn secondary">Log Out</button>
+    <button type="submit" class="btn btn-outline-secondary btn-sm mt-4">Log Out</button>
  </form>

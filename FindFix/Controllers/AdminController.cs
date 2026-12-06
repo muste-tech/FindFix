@@ -90,9 +90,99 @@ namespace FindFix.Controllers;
          return View (model);
        
     }
+    [HttpGet]
+    public async Task<IActionResult> Locations()    {
+        var locations = await _context.Locations
+            .Include(l => l.Areas)
+            .OrderBy(l => l.Name)
+            .ToListAsync();
+        return View(locations);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task <IActionResult> ToggleVerified(int id)
+    public async Task<IActionResult> AddLocation(string name)
+    {
+        name = (name ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            TempData["Message"] = "Enter a state name.";
+            return RedirectToAction("Locations");
+        }
+        if (await _context.Locations.AnyAsync(l => l.Name == name))
+        {
+            TempData["Message"] = $"{name} already exists.";
+            return RedirectToAction("Locations");
+        }
+        _context.Locations.Add(new Location { Name = name, isActive = true });
+        await _context.SaveChangesAsync();
+        TempData["Message"] = $"{name} added.";
+        return RedirectToAction("Locations");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddArea(int locationId, string name)
+    {
+        name = (name ?? string.Empty).Trim();
+        var location = await _context.Locations.FirstOrDefaultAsync(l => l.Id == locationId);
+        if (location == null)
+        {
+            return NotFound();
+        }
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            TempData["Message"] = "Enter an area name.";
+            return RedirectToAction("Locations");
+        }
+        if (await _context.LocationAreas.AnyAsync(a => a.LocationId == locationId && a.Name == name))
+        {
+            TempData["Message"] = $"{name} already exists in {location.Name}.";
+            return RedirectToAction("Locations");
+        }
+        _context.LocationAreas.Add(new LocationArea { Name = name, LocationId = locationId, isActive = true });
+        await _context.SaveChangesAsync();
+        TempData["Message"] = $"{name} added to {location.Name}.";
+        return RedirectToAction("Locations");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleLocation(int id)
+    {
+        var location = await _context.Locations.FirstOrDefaultAsync(l => l.Id == id);
+        if (location == null)
+        {
+            return NotFound();
+        }
+        location.isActive = !location.isActive;
+        await _context.SaveChangesAsync();
+        TempData["Message"] = location.isActive
+            ? $"{location.Name} is now visible in search."
+            : $"{location.Name} is hidden from search.";
+        return RedirectToAction("Locations");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleArea(int id)
+    {
+        var area = await _context.LocationAreas.FirstOrDefaultAsync(a => a.Id == id);
+        if (area == null)
+        {
+            return NotFound();
+        }
+        area.isActive = !area.isActive;
+        await _context.SaveChangesAsync();
+        TempData["Message"] = area.isActive
+            ? $"{area.Name} is now visible in search."
+            : $"{area.Name} is hidden from search.";
+        return RedirectToAction("Locations");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleVerification(int id)
     {
         var technician = await _context.Technicians.FirstOrDefaultAsync(t=> t.Id ==id);
         if (technician == null)
@@ -103,7 +193,7 @@ namespace FindFix.Controllers;
         await _context.SaveChangesAsync();
         TempData["Message"]= technician.IsVerified
         ?"Technician verified." : "Technician verification removed.";
-        return RedirectToAction ("Index");
+        return RedirectToAction("Index", "Admin");
 
     }   
 }

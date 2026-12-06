@@ -1,0 +1,9 @@
+@{
+    ViewData ["Title"] = "Link not valid";
+}
+<h2>That link is not valid</h2>
+<p>The confirmation or reset link is missing information, has already been used, or has expired.</p>
+<p>
+    <a asp-controller="Account" asp-action="Login">Go to log in</a> &middot;
+    <a asp-controller="Account" asp-action="ForgotPassword">Request a new password link</a>
+</p>

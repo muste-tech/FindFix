@@ -6,7 +6,7 @@
 <p>For <strong>@Model.ServiceName</strong> with <strong>@Model.TechnicianName</strong></p>
 <form asp-controller="Customer" asp-action="LeaveReview" method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <input type="hidden"asp-for="JobRequestId">
+    <input type="hidden" asp-for="JobRequestId">
     <div class="form-group">
         <label asp-for="Rating"></label>
         <select asp-for="Rating" class="form-control">

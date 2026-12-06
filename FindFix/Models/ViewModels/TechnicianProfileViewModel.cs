@@ -34,6 +34,7 @@ public class ServiceOptionViewModel
    public string? Title {get; set;}
 
    public string? Institution {get; set;} 
+   public IFormFile? Document {get; set;}
    public string? DocumentUrl {get; set;} 
    [Range (1950, 2100, ErrorMessage = "Year must be between 1950 and 2100")]
    public int? Year {get; set;}

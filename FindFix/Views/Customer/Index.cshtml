@@ -1,14 +1,36 @@
 @{
     ViewData ["Title"] = "Customer Dashboard";
 }
-@if (TempData ["Message"] != null)
-{
-  <div class="alert  alert-info">@TempData["Message"]</div>
-}
- <h2> Welcome, Customer</h2>
- <a asp-controller="Customer" asp-action="EditProfile" class="btn btn-outline-primary mb-3">My Profile</a>
- <p>This is your dashboard.</p>
- <form asp-controller="Account" asp-action="Logout" method="post">
-    <button type="submit" class="btn-btn secondary">Log Out</button>
+<h2>Welcome, @User.Identity?.Name</h2>
+<p class="text-muted">Find a technician, send a request, and review the work when it is done.</p>
 
- </form>
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">Find a technician</h3>
+            <p class="text-muted">Search by service and area, then open a profile to send a request.</p>
+            <a asp-controller="Customer" asp-action="Search" class="btn btn-brand">Find a Technician</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">My requests</h3>
+            <p class="text-muted">Track the jobs you have sent and leave a review when a job is completed.</p>
+            <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">View My Requests</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">My profile</h3>
+            <p class="text-muted">Set the area you live in so technicians know where the work is.</p>
+            <a asp-controller="Customer" asp-action="EditProfile" class="btn btn-outline-secondary">Edit My Profile</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">Job notifications</h3>
+            <p class="text-muted">Get a browser notification when a job you sent changes status.</p>
+            <button type="button" class="btn btn-outline-secondary" onclick="enableJobNotifications()">Turn on job notifications</button>
+        </div>
+    </div>
+</div>

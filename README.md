@@ -22,7 +22,7 @@ FindFix is a web marketplace that connects customers with repair technicians. A 
 
 **Technicians**
 - Register and log in
-- Complete a profile: services offered, location, experience, description, and qualifications
+- Complete a profile: services offered, location, experience, description, qualifications (with a certificate file), and a photo
 - View incoming job requests
 - Accept or decline pending jobs
 - Start an accepted job, then mark it complete
@@ -30,10 +30,17 @@ FindFix is a web marketplace that connects customers with repair technicians. A 
 
 **Account and security**
 - ASP.NET Identity for accounts, passwords, and roles
-- Forgot password without email: the user answers security questions built from their own account data
-- Answers are checked on the server; the correct answers never reach the browser
-- Anti-forgery tokens on all form submissions
-- Account lockout after 3 wrong answers, stored in the database, for 30 minutes
+- Email confirmation on signup: new accounts cannot log in until the emailed link is opened
+- Forgot password by email link (ASP.NET Identity reset token), not security questions
+- Reset links are single use, expire, and are only sent for confirmed accounts
+- The reset form never reveals whether an account exists
+- Anti-forgery tokens on all state-changing form submissions
+- Account lockout after 3 wrong passwords, stored in the database, for 30 minutes
+
+**Admin**
+- Dashboard of technicians and customers with job and review counts
+- Verify or unverify a technician (shown as a Verified badge to customers)
+- Add states and areas, and hide or show them, without touching SQL
 
 ## Tech Stack
 
@@ -92,30 +99,32 @@ FindFix/
    ```
    dotnet run
    ```
-   Open `http://localhost:5168` in your browser.
+   Open the URL printed by `dotnet run` (for example `https://localhost:7242`) in your browser.
+
+### Email in Development
+
+With `Email:Enabled` set to `false`, signup and password reset do not send mail: the links are logged and also shown on screen (confirmation on the log-in page, reset on the confirmation page). To send real mail, add the `Email:Host`, `Email:Port`, `Email:Username`, `Email:Password`, and `Email:From` secrets and set `Email:Enabled` to `true` in `appsettings.Development.json`.
 
 ### Demo Data
 
-After setup, the database is empty. Register a technician and a customer, complete the technician's profile, send a job request, then accept, start, and complete the job as the technician. Log in as the customer to leave a review.
+After setup, the database is empty. Sign up as a technician; the confirmation link appears on the log-in page in Development, so open it, then complete the technician profile. Sign up as a customer the same way, search for the technician, send a request, then accept, start, and complete the job as the technician. Log in as the customer to leave a review.
 
 To enable job notifications, log in and click **Turn on job notifications**, then allow the browser prompt. Notifications work on `localhost`. On a live site they require HTTPS.
 
 ## Known Limitations
 
-- **Password reset guessing:** restarting the reset flow no longer clears the wrong-answer count, since it's stored on the account. The remaining risk is that someone who knows the account owner can answer the questions. A one-time code sent to a phone or email is the planned stronger fix.
-- **Four-option questions:** the service question needs at least four services in the database to show four options.
-- **No email or SMS delivery yet.** Notifications only appear while the site is open in a browser. Closed-app push notifications need a push service, which is planned.
+- **Email delivery is configured but disabled in Development.** `appsettings.Development.json` sets `Email:Enabled` to `false`, so the app logs the confirmation and reset links and shows them on screen instead of sending mail. Set `Email:Enabled` to `true` (and fill the `Email:*` secrets) to send real mail; the sender has a 10 second timeout so a blocked mail server cannot hang a page.
+- **No SMS delivery yet.** Notifications only appear while the site is open in a browser. Closed-app push notifications need a push service, which is planned.
 - **Customer location** is entered on the profile page, but customers are not asked for other details.
-- **Search requires login.** Visitors who are not logged in are redirected to the login page.
 - **Not deployed.** The app runs locally. Production use needs HTTPS and a secure secret store.
 
 ## Planned Next Steps
 
-- Lockout-aware forgot password messages on the reset page
 - Push notifications when the site is closed
 - A WhatsApp contact link, and later an AI assistant that suggests a service from a customer's description
 - Map view of the technician's location once a job is in progress
 - Seasonal maintenance reminders and a technician spotlight
+- Upgrading MailKit, MimeKit, and System.Security.Cryptography.Pkcs past their published advisories
 
 ## Screenshots
 

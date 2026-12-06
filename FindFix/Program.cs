@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using FindFix.Data;
-using Microsoft.Extensions.Options;
 using FindFix.Models;
 using Microsoft.AspNetCore.Identity;
 using FindFix.Services;
@@ -8,7 +7,7 @@ using FindFix.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-builder.Services.AddDbContext<AppDbContext>(options =>  options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 builder.Services.AddTransient<IAppEmailSender, AppEmailSender>();
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -16,29 +15,29 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     options.Lockout.MaxFailedAccessAttempts = 3;
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(30);
     options.SignIn.RequireConfirmedEmail = true;
+    // Password reset links are single use; keep them short lived.
+    options.Tokens.PasswordResetTokenProvider = TokenOptions.DefaultProvider;
 })
-.AddEntityFrameworkStores<AppDbContext> ()
+.AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 builder.Services.AddDistributedMemoryCache();
-builder.Services.AddSession( Options=>
-    {
-        Options.IdleTimeout = TimeSpan.FromMinutes(15);
-        Options.Cookie.HttpOnly = true;
-        Options.Cookie.IsEssential = true;
-    });
-    builder.Services.AddScoped<CustomerQuestionBuilder>();
-    builder.Services.AddScoped<TechnicianQuestionBuilder>();
-    builder.Services.AddScoped<ImageServer>();
-    
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(15);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+builder.Services.AddScoped<ImageServer>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -54,10 +53,11 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    string [] roles= {"Customer", "Technician", "Admin"};
+    string[] roles = { "Customer", "Technician", "Admin" };
     foreach (var role in roles)
     {
         if (!await roleManager.RoleExistsAsync(role))
@@ -66,6 +66,5 @@ using (var scope = app.Services.CreateScope())
         }
     }
 }
-
 
 app.Run();

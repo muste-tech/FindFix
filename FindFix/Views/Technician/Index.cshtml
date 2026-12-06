@@ -1,10 +1,22 @@
 @{
     ViewData ["Title"] = "Technician Dashboard";
 }
-<p><a asp-controller="Technician" asp-action="Requests" class="btn btn-primary">View Job Requests</a></p>
- <h2> Welcome, Technician</h2>
- <p>This is your dashboard.</p>
- <form asp-controller="Account" asp-action="Logout" method="post">
-    <button type="submit" class="btn-btn secondary">Log Out</button>
+<h2>Welcome, @User.Identity?.Name</h2>
+<p class="text-muted">Keep your profile up to date, then accept and complete the jobs you are sent.</p>
 
- </form>
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">Job requests</h3>
+            <p class="text-muted">Accept or decline pending jobs, then start and complete the work.</p>
+            <a asp-controller="Technician" asp-action="Requests" class="btn btn-brand">View Job Requests</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">My profile</h3>
+            <p class="text-muted">Update your services, area, experience, phone number, and photo.</p>
+            <a asp-controller="Technician" asp-action="CompleteProfile" class="btn btn-outline-secondary">Edit My Profile</a>
+        </div>
+    </div>
+</div>

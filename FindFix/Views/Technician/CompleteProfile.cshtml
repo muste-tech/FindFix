@@ -107,14 +107,20 @@
     {
         <div class="row g-2 mb-2">
             <div class="col-md-4">
-            <input asp-for="Qualifications[i].Title" class="form-control">
+            <input asp-for="Qualifications[i].Title" class="form-control" placeholder="Certificate name" />
             </div>
            <div class="col-md-4">
-            <input asp-for="Qualifications[i].Institution" class="form-control">
+            <input asp-for="Qualifications[i].Institution" class="form-control" placeholder="Institution" />
             </div>
            <div class="col-md-4">
-            <input asp-for="Qualifications[i].Year" class="form-control">
+            <input asp-for="Qualifications[i].Year" class="form-control" placeholder="Year earned" />
             </div>
+           <div class="col-md-8">
+            <input asp-for="Qualifications[i].Document" type="file" class="form-control"
+                   accept=".pdf, .jpg, .jpeg, .png, .webp" />
+            <input asp-for="Qualifications[i].DocumentUrl" type="hidden" />
+            <small class="text-muted">Certificate file (optional). PDF or image, up to 10 MB.</small>
+             </div>
            <div class="col-md-4">
             <span asp-validation-for="Qualifications[i].Year" class="text-danger"></span>
              </div>

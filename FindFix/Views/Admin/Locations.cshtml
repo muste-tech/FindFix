@@ -1,0 +1,85 @@
+@model List<FindFix.Models.Location>
+@{
+    ViewData["Title"] = "States and Areas";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>States and Areas</h2>
+    <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+</div>
+<p class="text-muted">These lists power the state and area dropdowns in search and on profiles. Hidden entries stay in the database but are not offered.</p>
+
+<div class="mb-4">
+    <h3 class="h5">Add a state</h3>
+    <form asp-controller="Admin" asp-action="AddLocation" method="post" class="row g-2 align-items-end">
+        <div class="col-md-8">
+            <label class="form-label" for="stateName">State name</label>
+            <input type="text" id="stateName" name="name" class="form-control" placeholder="e.g. Kwara" />
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-brand w-100">Add state</button>
+        </div>
+    </form>
+</div>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">No states yet. Add one above.</p>
+}
+else
+{
+    foreach (var state in Model)
+    {
+        <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h5 mb-0">
+                    @state.Name
+                    @if (!state.isActive)
+                    {
+                        <span class="badge bg-secondary">Hidden</span>
+                    }
+                </h3>
+                <form asp-controller="Admin" asp-action="ToggleLocation" asp-route-id="@state.Id" method="post" class="mb-0">
+                    <button type="submit" class="btn btn-sm @(state.isActive ? "btn-outline-danger" : "btn-outline-success")">
+                        @(state.isActive ? "Hide" : "Show")
+                    </button>
+                </form>
+            </div>
+
+            <form asp-controller="Admin" asp-action="AddArea" asp-route-locationId="@state.Id" method="post" class="row g-2 align-items-end mb-3">
+                <div class="col-md-8">
+                    <input type="text" name="name" class="form-control" placeholder="New area in @state.Name" />
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-outline-secondary w-100">Add area</button>
+                </div>
+            </form>
+
+            @if (!state.Areas.Any())
+            {
+                <p class="text-muted mb-0">No areas yet.</p>
+            }
+            else
+            {
+                <ul class="list-group">
+                    @foreach (var area in state.Areas.OrderBy(a => a.Name))
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>
+                                @area.Name
+                                @if (!area.isActive)
+                                {
+                                    <span class="badge bg-secondary ms-1">Hidden</span>
+                                }
+                            </span>
+                            <form asp-controller="Admin" asp-action="ToggleArea" asp-route-id="@area.Id" method="post" class="mb-0">
+                                <button type="submit" class="btn btn-sm @(area.isActive ? "btn-outline-danger" : "btn-outline-success")">
+                                    @(area.isActive ? "Hide" : "Show")
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+}

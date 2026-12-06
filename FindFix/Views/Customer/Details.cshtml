@@ -1,42 +1,52 @@
 @model FindFix.Models.ViewModels.TechnicianDetailsViewModel
 @{
-    ViewData["Title"]= 
-    Model.FullName;
+    ViewData["Title"] = Model.FullName;
 }
-<h2>@Model.FullName</h2>
-@if (Model.ReviewCount == 0)
-{
-    <P><strong>@Model.AverageRatng.ToString("0.0")</strong> <text>x (@Model.ReviewCount reviews)</text></P>
-    
-}
-else{
-    <span class="badge bg-secondary">New</span>
-}
+<h2>@Model.FullName
+    @if (Model.IsVerified)
+    {
+        <span class="badge bg-success align-middle">Verified</span>
+    }
+</h2>
+<p>
+    @if (Model.ReviewCount > 0)
+    {
+        <strong>@Model.AverageRatng.ToString("0.0") @('\u2605')</strong>
+        <text>(@Model.ReviewCount reviews)</text>
+    }
+    else
+    {
+        <span class="badge bg-secondary">New</span>
+    }
+</p>
 <p>@Model.Description</p>
 <p><strong>Location :</strong> @Model.Location</p>
-<p><Strong>Experience :</Strong> @Model.YearsOfExperience years</p>
+<p><strong>Experience :</strong> @Model.YearsOfExperience years</p>
 <p><strong>Services :</strong> @string.Join(", ", Model.ServiceNames)</p>
- @if (ViewBag.CanSeePhone == true)
- {
-    <p><strong>Phone:</strong>@ViewBag.Phone</p>
- }
- else
- {
+@if (ViewBag.CanSeePhone == true)
+{
+    <p><strong>Phone:</strong> @ViewBag.Phone</p>
+}
+else
+{
     <p class="text-muted">The phone number is shown after you have a job with this technician.</p>
- }
+}
+
 <h4>Qualifications</h4>
 @if(!Model.Qualifications.Any())
 {
-    <p>No Qualification listed.</p>
+    <p>No qualification listed.</p>
 }
-else{
+else
+{
     <ul>
         @foreach(var q in Model.Qualifications)
         {
-                <li>@q.Title - @q.Institution (@q.Year)</li>
+            <li>@q.Title @(string.IsNullOrWhiteSpace(q.Institution) ? "" : $"- {q.Institution}") @(q.Year.HasValue ? $"({q.Year})" : "")</li>
         }
     </ul>
 }
+
 @{
     var reviews = (List <FindFix.Models.ViewModels.ReviewRow>) ViewBag.Reviews ?? new();
 }
@@ -45,13 +55,14 @@ else{
 {
     <p class="text-muted">No reviews yet</p>
 }
-else{
-    @foreach(var r in reviews)
+else
+{
+    foreach(var r in reviews)
     {
         <div class="border-bottom py-2">
             <div>
                 <strong>@r.CustomerName</strong>
-                <span class="text-warning">@(new string( '\u2605', r.Rating))</span> 
+                <span class="text-warning">@(new string('\u2605', r.Rating))</span>
                 <small class="text-muted">@r.DateCreated.ToString("dd MMM yyyy")</small>
             </div>
             @if(!string.IsNullOrWhiteSpace(r.Comment))
@@ -61,5 +72,7 @@ else{
         </div>
     }
 }
-<a asp-controller="Customer" asp-action="RequestJob" asp-route-technicianId="@Model.Id" class="btn btn-primary">Request this Technician</a>
-<a asp-controller="Customer" asp-action="Search" class="btn btn-secondary">Back to Search</a>
+<p class="mt-4">
+    <a asp-controller="Customer" asp-action="RequestJob" asp-route-technicianId="@Model.Id" class="btn btn-brand">Request this Technician</a>
+    <a asp-controller="Customer" asp-action="Search" class="btn btn-outline-secondary">Back to Search</a>
+</p>
