@@ -21,10 +21,26 @@ else{
             <p><strong>Description:</strong> @req.Description</p>
             <p><strong>Location:</strong> @req.Location</p>
             <p><strong>Sent:</strong> @req.DateCreated.ToString("dd MMM yyyy")</p>
+            @if (!string.IsNullOrEmpty(req.FaultPhotoUrl))
+            {
+                    <div class="mb-2">
+                    <a href="@req.FaultPhotoUrl" target="_blank">
+                    <img src="@req.FaultPhotoUrl" alt="Fault photo"
+                         class="img-thumbnail" style="max-width: 120px;" />
+                        </a>
+                     </div>
+            }
             @if(req.Status== FindFix.Models.JobStatus.Completed && req.Review == null)
             {
               <a asp-controller="Customer" asp-action="LeaveReview" asp-route-JobRequestId="@req.Id" class="btn btn-primary">Leave a Review</a>
             }
+            @if (req.Status ==FindFix.Models.JobStatus.pending)
+{
+    <form asp-controller="Customer" asp-action="CancelRequest" asp-route-id="@req.Id" method="post"
+          onsubmit="return confirm('Cancel this request?');" class="mt-2">
+        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel request</button>
+    </form>
+}
         </div>
     }
 }

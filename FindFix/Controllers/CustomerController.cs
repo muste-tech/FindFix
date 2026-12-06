@@ -181,7 +181,7 @@ namespace FindFix.Controllers;
         return View (model);
 
         }
-         [Authorize (Roles = "Customer")]
+         
       public async Task<IActionResult> Details (int Id)
     {
         var technician = await _context.Technicians
@@ -260,7 +260,7 @@ namespace FindFix.Controllers;
         }; 
         return View (model);
    }
-    [Authorize (Roles = "Customer")]
+   [Authorize (Roles = "Customer")]
    [HttpPost]
    public async Task <IActionResult> RequestJob (CreateJobRequestViewModel model)
     {
@@ -305,6 +305,37 @@ namespace FindFix.Controllers;
         await _context.SaveChangesAsync();
         return RedirectToAction("MyRequests");
     }
+    [HttpPost]
+[ValidateAntiForgeryToken]
+[Authorize(Roles = "Customer")]
+public async Task<IActionResult> CancelRequest(int id)
+{
+    var userId = _userManager.GetUserId(User);
+    var customer = await _context.Customers.FirstOrDefaultAsync(c => c.UserId == userId);
+    if (customer == null)
+    {
+        return NotFound();
+    }
+
+    var jobRequest = await _context.JobRequests
+        .FirstOrDefaultAsync(j => j.Id == id && j.CustomerId == customer.Id);
+    if (jobRequest == null)
+    {
+        return NotFound();
+    }
+
+    if (jobRequest.Status != JobStatus.pending)
+    {
+        TempData["Message"] = "Only pending requests can be cancelled.";
+        return RedirectToAction("MyRequests");
+    }
+
+    _context.JobRequests.Remove(jobRequest);
+    await _context.SaveChangesAsync();
+
+    TempData["Message"] = "Request cancelled.";
+    return RedirectToAction("MyRequests");
+}
      [Authorize (Roles = "Customer")]
     public async Task<IActionResult> MyRequests ()
     {
@@ -354,7 +385,7 @@ namespace FindFix.Controllers;
    
     public async Task<IActionResult> LeaveReview(LeaveReviewViewModel model)
     {
-         _logger.LogInformation("LeaveRevieve POST received. JobRequestId = {JobRequestId}, Rating= {Rating}", model.JobRequestId, model.Rating);
+    
         var userId = _userManager.GetUserId(User);
         var customer = await _context.Customers.FirstOrDefaultAsync(j=>j.UserId==userId);
         if (customer == null)

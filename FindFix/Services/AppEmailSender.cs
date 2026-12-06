@@ -1,5 +1,9 @@
-using System .Net;
-using System .Net.Mail;
+
+using System.Threading;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
+
 
 namespace FindFix.Services;
 public interface IAppEmailSender
@@ -19,16 +23,19 @@ public class AppEmailSender:IAppEmailSender
     {
         try
         {
-            using var client = new SmtpClient(_config["Email:Host"], int.Parse(_config["Email:Port"] ?? "2525"))
-            {
-                Credentials = new NetworkCredential(_config["Email:Username"], _config["Email:Password"]),
-                EnableSsl = true
-            };
-            using var message = new MailMessage(_config["Email:From"]!, to, subject, htmlBody)
-            {
-                IsBodyHtml = true
-            };
-            await client.SendMailAsync(message);
+          var message = new MimeMessage();
+          message.From.Add(MailboxAddress.Parse(_config["Email:From"]!));
+          message.To.Add(MailboxAddress.Parse(to));
+          message.Subject =subject;
+          message.Body = new TextPart("html") {Text = htmlBody};
+          using var client = new SmtpClient();
+          await client.ConnectAsync(
+            _config["Email:Host"],
+            int.Parse(_config["Email:Port"] ?? "2525"),
+            SecureSocketOptions.SslOnConnect);
+            await client.AuthenticateAsync(_config["Email:Username"], _config["Email:Password"]);
+            await client.SendAsync(message);
+            await client.DisconnectAsync(true);
         }
         catch(Exception ex)
         {

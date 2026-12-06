@@ -129,7 +129,18 @@ public class AccountController : Controller
             return View(model);
         }
         var result = await _signInManager.PasswordSignInAsync(
-            model.Email, model.Password, model.RememberMe, lockoutOnFailure: false );
+            model.Email, model.Password, model.RememberMe, lockoutOnFailure: true );
+            if (result.IsNotAllowed)
+        {
+            ModelState.AddModelError("", "Please confirm your email first. check your inbox.");
+            return View(model);
+        }
+        if(result.IsLockedOut)
+        {
+            ModelState.AddModelError("", "Too many failed attempts, try again later");
+            return View (model) ; 
+        }
+       
             if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Invalid Email or Password");
