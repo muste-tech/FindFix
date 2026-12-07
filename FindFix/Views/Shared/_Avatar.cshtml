@@ -1,0 +1,18 @@
+@model FindFix.Models.ViewModels.AvatarViewModel
+@{
+    var sizeClass = "ff-avatar-md";
+    if (Model.Size == "sm") { sizeClass = "ff-avatar-sm"; }
+    else if (Model.Size == "lg") { sizeClass = "ff-avatar-lg"; }
+    else if (Model.Size == "xl") { sizeClass = "ff-avatar-xl"; }
+
+    var initial = string.IsNullOrWhiteSpace(Model.Name) ? "?" : Model.Name.Trim().Substring(0, 1).ToUpperInvariant();
+    var hasPhoto = !string.IsNullOrWhiteSpace(Model.ImageUrl);
+}
+@if (hasPhoto)
+{
+    <img src="@Model.ImageUrl" alt="@Model.Name" class="ff-avatar @sizeClass ff-photo" data-photo="@Model.ImageUrl" data-photo-title="@Model.Name" tabindex="0" role="button" aria-label="View photo of @Model.Name" />
+}
+else
+{
+    <span class="ff-avatar-placeholder @sizeClass" aria-hidden="true">@initial</span>
+}

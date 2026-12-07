@@ -2,13 +2,13 @@
     ViewData ["Title"] = "Customer Dashboard";
 }
 <h2>Welcome, @User.Identity?.Name</h2>
-<p class="text-muted">Find a technician, send a request, and review the work when it is done.</p>
+<p class="text-muted">Find a technician on campus, send a request, and review the work when it is done.</p>
 
 <div class="row g-3 mt-1">
     <div class="col-md-6">
         <div class="card-panel h-100">
             <h3 class="h5">Find a technician</h3>
-            <p class="text-muted">Search by service and area, then open a profile to send a request.</p>
+            <p class="text-muted">Search by service and area around FUTA, then open a profile to send a request.</p>
             <a asp-controller="Customer" asp-action="Search" class="btn btn-brand">Find a Technician</a>
         </div>
     </div>
@@ -22,14 +22,14 @@
     <div class="col-md-6">
         <div class="card-panel h-100">
             <h3 class="h5">My profile</h3>
-            <p class="text-muted">Set the area you live in so technicians know where the work is.</p>
+            <p class="text-muted">Add your name, phone number, photo and the area you live in.</p>
             <a asp-controller="Customer" asp-action="EditProfile" class="btn btn-outline-secondary">Edit My Profile</a>
         </div>
     </div>
     <div class="col-md-6">
         <div class="card-panel h-100">
             <h3 class="h5">Job notifications</h3>
-            <p class="text-muted">Get a browser notification when a job you sent changes status.</p>
+            <p class="text-muted">Get a browser notification the moment a job you sent changes status.</p>
             <button type="button" class="btn btn-outline-secondary" onclick="enableJobNotifications()">Turn on job notifications</button>
         </div>
     </div>

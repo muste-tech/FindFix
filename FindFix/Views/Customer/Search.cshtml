@@ -3,32 +3,35 @@
 @{
     ViewData["Title"] = "Find a Technician";
 }
- <button type="button" class="btn btn-outline-secondary btn-sm mb-3" onclick="enableJobNotifications()">
-                Turn on job notifications
-            </button>
 <h2 class="mb-1">Find a Technician</h2>
-<p class="text-muted mb-4">Search by the service you need and the area you are in.</p>
+<p class="text-muted mb-4">FindFix covers the FUTA campus. Search by the service you need and the area you are in.</p>
 <form asp-controller="Customer" asp-action="Search" method="get" class="mb-4">
     <div class="row g-3 align-items-end">
-        <div class="col-md-4">
+        <div class="col-md-5">
             <label class="form-label fw-semibold" for="serviceQuery">Service</label>
-            <input type="text" id="serviceQuery" name="serviceQuery" value="@Model.ServiceQuery" class="form-control" placeholder="e.g. plumbing">
-        </div>
-        <div class="col-md-3">
-            <label class="form-label fw-semibold" for="stateQuery">State</label>
-            <select name="stateQuery" id="stateQuery" class="form-select">
-                <option value="">-- Any state --</option>
-                @foreach(var s in Model.States)
+            <select name="serviceQuery" id="serviceQuery" class="form-select">
+                <option value="">-- Any service --</option>
+                @if (!string.IsNullOrWhiteSpace(Model.ServiceQuery) &&
+                     !Model.ServiceGroups.SelectMany(g => g.Services).Any(s => s.Name == Model.ServiceQuery))
                 {
-                    <option value="@s" selected="@(s == Model.SelectedState)">@s</option>
+                    <option value="@Model.ServiceQuery" selected>@Model.ServiceQuery (typed)</option>
+                }
+                @foreach (var group in Model.ServiceGroups)
+                {
+                    <optgroup label="@group.Category">
+                        @foreach (var service in group.Services)
+                        {
+                            <option value="@service.Name" selected="@(service.Name == Model.ServiceQuery)">@service.Name</option>
+                        }
+                    </optgroup>
                 }
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-5">
             <label class="form-label fw-semibold" for="areaQuery">Area</label>
             <select name="areaQuery" id="areaQuery" class="form-select">
-                <option value="">-- Any area --</option>
-                @foreach(var a in Model.Areas)
+                <option value="">-- Any area around FUTA --</option>
+                @foreach (var a in Model.Areas)
                 {
                     <option value="@a" selected="@(a == Model.SelectedAreas)">@a</option>
                 }
@@ -42,51 +45,45 @@
 
 @if (!Model.Technicians.Any())
 {
-   <div class="card-panel text-center text-muted">
-     <p class="mb-0">No technicians match your search yet. Try a different service or area.</p>
-   </div>
+    <div class="card-panel text-center text-muted">
+        <p class="mb-0">No technicians match your search yet. Try a different service or area.</p>
+    </div>
 }
 else
 {
     <div class="row g-3">
-    @foreach (var tech in Model.Technicians)
-    {
-        <div class="col-md-6">
-            <div class="border rounded p-3 h-100">
-                @if (!string.IsNullOrEmpty(tech.ProfileImageUrl))
-                {
-                    <img src="@tech.ProfileImageUrl" alt="" class="rounded mb-2" style="width:64px;height:64px;object-fit:cover;" />
-                }
-                <h4 class="mb-1">
-                    <a asp-controller="Customer" asp-action="Details" asp-route-id="@tech.Id">@tech.FullName</a>
-                    @if (tech.IsVerified)
-                    {
-                        <span class="badge bg-success align-middle">Verified</span>
-                    }
-                </h4>
-                <p class="mb-2">
-                    @if (tech.ReviewCount > 0)
-                    {
-                        <strong>@tech.AverageRating.ToString("0.0") @('\u2605')</strong><text> (@tech.ReviewCount reviews)</text>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">New</span>
-                    }
-                </p>
-                <p class="mb-2">@tech.Description</p>
-                <p class="mb-1"><strong>Location:</strong> @tech.Location</p>
-                <p class="mb-1"><strong>Experience:</strong> @tech.YearsOfExperience years</p>
-                <p class="mb-0"><strong>Services:</strong> @tech.Services</p>
+        @foreach (var tech in Model.Technicians)
+        {
+            <div class="col-md-6">
+                <div class="border rounded p-3 h-100">
+                    <div class="d-flex align-items-start gap-3">
+                        <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = tech.FullName, ImageUrl = tech.ProfileImageUrl, Size = "md" })" />
+                        <div>
+                            <h4 class="mb-1">
+                                <a asp-controller="Customer" asp-action="Details" asp-route-id="@tech.Id">@tech.FullName</a>
+                                @if (tech.IsVerified)
+                                {
+                                    <span class="badge bg-success align-middle">Verified</span>
+                                }
+                            </h4>
+                            <p class="mb-2">
+                                @if (tech.ReviewCount > 0)
+                                {
+                                    <strong>@tech.AverageRating.ToString("0.0") @('\u2605')</strong><text> (@tech.ReviewCount reviews)</text>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">New</span>
+                                }
+                            </p>
+                        </div>
+                    </div>
+                    <p class="mb-2 mt-2">@tech.Description</p>
+                    <p class="mb-1"><strong>Area:</strong> @tech.Location</p>
+                    <p class="mb-1"><strong>Experience:</strong> @tech.YearsOfExperience years</p>
+                    <p class="mb-0"><strong>Services:</strong> @tech.Services</p>
+                </div>
             </div>
-        </div>
-    }
+        }
     </div>
-}
-@section Scripts {
-    <script>
-        document.getElementById("stateQuery").addEventListener("change", function () {
-            this.form.submit();
-        });
-    </script>
 }

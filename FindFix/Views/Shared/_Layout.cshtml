@@ -53,6 +53,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Admin" asp-action="Services">Services</a>
+                            </li>
                         }
                     </ul>
                     <ul class="navbar-nav">
@@ -108,9 +111,12 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/photo-viewer.js" asp-append-version="true"></script>
+    <partial name="_PhotoViewer" />
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <script src="~/js/notifications.js"></script>
+        <script src="~/lib/signalr/signalr.min.js"></script>
+        <script src="~/js/notifications.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)
 </body>

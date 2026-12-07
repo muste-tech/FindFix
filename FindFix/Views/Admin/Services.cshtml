@@ -1,0 +1,70 @@
+@model List<FindFix.Models.Service>
+@{
+    ViewData["Title"] = "Services";
+    var groups = Model
+        .GroupBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
+        .OrderBy(g => g.Key)
+        .ToList();
+    var categories = groups.Select(g => g.Key).ToList();
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-1">Services</h2>
+        <p class="text-muted mb-0">Every service customers can choose from. Technicians tick the ones they offer.</p>
+    </div>
+    <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+</div>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-info">@TempData["Message"]</div>
+}
+
+<div class="card-panel mb-4">
+    <h3 class="h6 fw-semibold mb-3">Add a service</h3>
+    <form asp-controller="Admin" asp-action="AddService" method="post">
+        @Html.AntiForgeryToken()
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label" for="name">Service name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Solar Panel Cleaning" required />
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="category">Category</label>
+                <input type="text" id="category" name="category" class="form-control" list="categoryOptions" placeholder="e.g. Home &amp; repairs" />
+                <datalist id="categoryOptions">
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c"></option>
+                    }
+                </datalist>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-brand w-100">Add</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3">
+    @foreach (var group in groups)
+    {
+        <div class="col-md-6">
+            <div class="border rounded p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h4 class="h6 fw-semibold mb-0">@group.Key</h4>
+                    <span class="badge bg-secondary">@group.Count()</span>
+                </div>
+                <ul class="list-unstyled mb-0">
+                    @foreach (var service in group)
+                    {
+                        <li class="d-flex justify-content-between py-1 border-bottom">
+                            <span>@service.Name</span>
+                            <span class="text-muted small">@service.Technicians.Count tech(s)</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+</div>

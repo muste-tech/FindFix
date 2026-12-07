@@ -10,4 +10,5 @@ public class TechnicianJobRequestViewModel
     public JobStatus Status ;
     public DateTime DateCreated {get; set;}
     public string? FaultPhotoUrl {get; set;}
+    public string? CustomerPhotoUrl {get; set;}
 }

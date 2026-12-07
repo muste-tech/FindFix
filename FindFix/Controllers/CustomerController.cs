@@ -16,13 +16,15 @@ namespace FindFix.Controllers;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ImageServer _imageSaver;
     public readonly ILogger<CustomerController> _logger;
+    private readonly INotificationService _notifier;
     
-    public CustomerController (AppDbContext context,  UserManager<ApplicationUser> userManager, ImageServer imageServer, ILogger<CustomerController> logger )
+    public CustomerController (AppDbContext context,  UserManager<ApplicationUser> userManager, ImageServer imageServer, ILogger<CustomerController> logger, INotificationService notifier )
     {
         _context = context;
         _userManager = userManager;
         _imageSaver = imageServer;
         _logger = logger;
+        _notifier = notifier;
     }
      [Authorize (Roles = "Customer")]
     public IActionResult Index ()
@@ -34,125 +36,166 @@ namespace FindFix.Controllers;
     public async Task<IActionResult> EditProfile(string? stateQuery)
     {
       var userId = _userManager.GetUserId(User);
-      var customer = await _context.Customers.FirstOrDefaultAsync(c => c.UserId == userId);
+      var customer = await _context.Customers
+        .Include(c => c.User)
+        .FirstOrDefaultAsync(c => c.UserId == userId);
       if (customer == null)
       {
         return NotFound();
       }
-       var states = await _context.Locations
-       .Where(l => l.isActive)
-       .OrderBy(l => l.Name)
-       .Select(l => l.Name)
-       .ToListAsync();
-
-    //   If the customer already has an area, find its state so the dropdown starts there
-      var currentState = stateQuery;
-      if(string.IsNullOrWhiteSpace(currentState) && !string.IsNullOrWhiteSpace(customer.Location))
-        {
-            currentState = await _context.LocationAreas
-            .Where(a => a.Name == customer.Location)
-            .Select(a => a.Location.Name)
-            .FirstOrDefaultAsync();
-        }
-        var areas = new List<string>();  
-        if (!string.IsNullOrWhiteSpace(currentState))
-        {
-            areas = await _context.LocationAreas
-            .Where(a => a.isActive && a.Location.Name == currentState)
-            .OrderBy(a => a.Name)
-            .Select(a=> a.Name)
-            .ToListAsync();
-        }
-        ViewBag.States =states;
-        ViewBag.Areas = areas;
-        ViewBag.SelectedState = currentState;
-        return View(customer);
-     
-    }
-     [Authorize (Roles = "Customer")]
+      var model = new CustomerProfileViewModel
+      {
+        FullName = customer.User.FullName,
+        PhoneNumber = customer.User.PhoneNumber,
+        Location = customer.Location,
+        ProfileImageUrl = customer.ProfileImageUrl
+      };
+      await LoadCustomerLocationLists(model, stateQuery);
+      return View(model);
+    }     [Authorize (Roles = "Customer")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [ActionName("EditProfile")]
-    public async Task<IActionResult> EditProfilePost(string location)
+    public async Task<IActionResult> EditProfilePost(CustomerProfileViewModel model)
     {
       var userId = _userManager.GetUserId(User);
-      var customer = await _context.Customers.FirstOrDefaultAsync(c => c.UserId == userId);
+      var customer = await _context.Customers
+        .Include(c => c.User)
+        .FirstOrDefaultAsync(c => c.UserId == userId);
       if (customer == null)
       {
         return NotFound();
       }
-      if (string.IsNullOrWhiteSpace(location))
+
+      // The state picker posts "stateQuery"; keep that state selected when the form is redisplayed
+      var postedState = Request.HasFormContentType ? Request.Form["stateQuery"].ToString() : null;
+      if (string.IsNullOrWhiteSpace(postedState) && !string.IsNullOrWhiteSpace(model.Location))
       {
-        
-      ModelState.AddModelError("location", "Please choose an area.");
-       var states = await _context.Locations
-       .Where(l => l.isActive)
-       .OrderBy(l => l.Name)
-       .Select(l => l.Name)
-       .ToListAsync();
+        postedState = await _context.LocationAreas
+          .Where(a => a.Name == model.Location)
+          .Select(a => a.Location.Name)
+          .FirstOrDefaultAsync();
+      }
 
-    //   If the customer already has an area, find its state so the dropdown starts there
-      var currentState =  await _context.LocationAreas
-            .Where(a => a.Name == customer.Location)
-            .Select(a => a.Location.Name)
-            .FirstOrDefaultAsync();
-        
-        var areas = new List<string>();  
-        if (!string.IsNullOrWhiteSpace(currentState))
-        {
-            areas = await _context.LocationAreas
-            .Where(a => a.isActive && a.Location.Name == currentState)
-            .OrderBy(a => a.Name)
-            .Select(a=> a.Name)
-            .ToListAsync();
-        }
-        ViewBag.States =states;
-        ViewBag.Areas = areas;
-        ViewBag.SelectedState = currentState;
-        return View(customer);
-      } 
-      customer.Location = location.Trim();
+      if (!ModelState.IsValid)
+      {
+        model.ProfileImageUrl = customer.ProfileImageUrl;
+        await LoadCustomerLocationLists(model, postedState);
+        return View(model);
+      }
+
+      customer.Location = model.Location.Trim();
+      customer.User.FullName = model.FullName.Trim();
+      customer.User.PhoneNumber = model.PhoneNumber?.Trim();
+
+      var photoPath = await _imageSaver.SaveAsync(model.ProfilePhoto, "customers");
+      if (photoPath != null)
+      {
+        customer.ProfileImageUrl = photoPath;
+      }
+
       await _context.SaveChangesAsync();
-
       TempData["Message"] = "Profile saved.";
       return RedirectToAction("Index");
+    }
+
+    private async Task LoadCustomerLocationLists(CustomerProfileViewModel model, string? stateQuery)
+    {
+      // Only one state exists (FUTA), so the area list does not depend on a state choice
+      model.States = await _context.Locations
+        .Where(l => l.isActive)
+        .OrderBy(l => l.Name)
+        .Select(l => l.Name)
+        .ToListAsync();
+
+      model.SelectedState = stateQuery ?? model.States.FirstOrDefault();
+
+      model.Areas = await _context.LocationAreas
+        .Where(a => a.isActive && a.Location.isActive)
+        .OrderBy(a => a.Name)
+        .Select(a => a.Name)
+        .ToListAsync();
     }
     [HttpGet]
     public async Task<IActionResult> Search (string? serviceQuery, string? stateQuery, string? areaQuery)
     {
         const double m =5;
         const double C = 4.0; 
+        // FUTA-only: one state, so the area dropdown is always populated
         var states = await _context.Locations
         .Where(l => l.isActive)
         .OrderBy(l=>l.Name)
         .Select(l=>l.Name)
         .ToListAsync();
-        var areas = new List <string>();
-        if(!string.IsNullOrWhiteSpace(stateQuery))
+        var areas = await _context.LocationAreas
+        .Where(a => a.isActive && a.Location.isActive)
+        .OrderBy(a => a.Name)
+        .Select(a => a.Name)
+        .ToListAsync();
+
+        // Services grouped for the dropdown. Matching below ignores punctuation so that
+        // "Shoe Maker & Cobbler", "shoe" and "cobbler" all find the same technicians.
+        var allServices = await _context.Services
+        .OrderBy(s => s.Category)
+        .ThenBy(s => s.Name)
+        .ToListAsync();
+        var serviceGroups = allServices
+        .GroupBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
+        .OrderBy(g => g.Key)
+        .Select(g => new ServiceGroupViewModel
         {
-            areas = await _context.LocationAreas
-            .Where(a=> a.isActive  && a.Location.Name == stateQuery)
-            .OrderBy(a => a.Name)
-            .Select(a=> a.Name)
-            .ToListAsync();
-        }
+            Category = g.Key,
+            Services = g.Select(s => new ServiceOptionViewModel { Id = s.Id, Name = s.Name }).ToList()
+        }).ToList();
+
         var query =  _context.Technicians
         .Include(t =>t.User)
         .Include(t=> t.Services)
         .Where (t => t.IsAvailable && t.IsProfileComplete);
         if(!string.IsNullOrWhiteSpace(serviceQuery))
         {
-            var ser = serviceQuery.ToLower();
-            query = query
-            .Where(t => t.Services.Any(s => s.Name.Contains(ser)));
+            // Match the typed text against the service names in memory (the catalogue is
+            // small), ignoring punctuation so "AC", "a/c" and "air conditioner" all line up.
+            var ser = Normalize(serviceQuery);
+
+            var matchingServiceIds = allServices
+                .Where(s => ser.Length > 0 &&
+                            (Normalize(s.Name).Contains(ser) ||
+                             Normalize(s.Category).Contains(ser)))
+                .Select(s => s.Id)
+                .ToList();
+
+            if (matchingServiceIds.Count == 0)
+            {
+                // Free text that matches no service: honour it rather than ignoring the filter.
+                query = query.Where(t => false);
+            }
+            else
+            {
+                query = query.Where(t => t.Services.Any(s => matchingServiceIds.Contains(s.Id)));
+            }
         }
+        // Locations are free text ("Aule", "North gate", "FUTA, south gate, Akure"), so match on containment
         if (!string.IsNullOrWhiteSpace(areaQuery))
         {
             var area = areaQuery.ToLower();
             query=query
-            .Where(t=>t.Location != null && t.Location.ToLower()==area);
+            .Where(t=>t.Location != null && t.Location.ToLower().Contains(area));
         }
-       var technicians = await query
+        // Picking a state should narrow the list to technicians working in that state.
+        // Locations are free text ("FUTA, south gate, Akure, Ondo."), so match on containment.
+        if (!string.IsNullOrWhiteSpace(stateQuery))
+        {
+            var words = new List<string> { stateQuery.ToLower() };
+            words.AddRange(stateQuery.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            words.AddRange(await _context.LocationAreas
+                .Where(a => a.isActive && a.Location.Name == stateQuery)
+                .Select(a => a.Name.ToLower())
+                .ToListAsync());
+            words = words.Distinct().ToList();
+
+            query = query.Where(t => t.Location != null && words.Any(w => t.Location.ToLower().Contains(w)));
+        }       var technicians = await query
        .OrderByDescending(t =>((double)t.ReviewCount / (t.ReviewCount + m)) * t.AverageRating
        +(m/(t.ReviewCount + m)) *C).ToListAsync();
  
@@ -175,6 +218,7 @@ namespace FindFix.Controllers;
             ServiceQuery =serviceQuery,
            States = states,
            Areas = areas,
+           ServiceGroups = serviceGroups,
            SelectedState = stateQuery,
            SelectedAreas = areaQuery
 
@@ -182,6 +226,23 @@ namespace FindFix.Controllers;
         return View (model);
 
         }
+
+    /// <summary>
+    /// Lower-case and strip everything except letters and digits, so searches ignore
+    /// spacing and punctuation: "Shoe Maker & Cobbler" => "shoemakercobbler".
+    /// </summary>
+    private static string Normalize(string value)
+    {
+        var sb = new System.Text.StringBuilder(value.Length);
+        foreach (var ch in value.ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(ch))
+            {
+                sb.Append(ch);
+            }
+        }
+        return sb.ToString();
+    }
          
       public async Task<IActionResult> Details (int Id)
     {
@@ -258,7 +319,12 @@ namespace FindFix.Controllers;
             {
                 Id = s.Id,
                 Name = s.Name
-            }).ToList()
+            }).ToList(),
+            Areas = await _context.LocationAreas
+                .Where(a => a.isActive && a.Location.isActive)
+                .OrderBy(a => a.Name)
+                .Select(a => a.Name)
+                .ToListAsync()
         }; 
         return View (model);
    }
@@ -279,6 +345,14 @@ namespace FindFix.Controllers;
              Id = s.Id,
              Name = s.Name
          }).ToList();
+         if (model.Areas == null || model.Areas.Count == 0)
+         {
+             model.Areas = await _context.LocationAreas
+                 .Where(a => a.isActive && a.Location.isActive)
+                 .OrderBy(a => a.Name)
+                 .Select(a => a.Name)
+                 .ToListAsync();
+         }
          if(!ModelState.IsValid)
         {
             return View(model);
@@ -312,6 +386,7 @@ namespace FindFix.Controllers;
             JobRequest.FaultPhotoUrl= photoPath;
         }
         await _context.SaveChangesAsync();
+        await _notifier.NewJobRequestAsync(JobRequest);
         return RedirectToAction("MyRequests");
     }
     [HttpPost]
@@ -341,6 +416,7 @@ public async Task<IActionResult> CancelRequest(int id)
 
     _context.JobRequests.Remove(jobRequest);
     await _context.SaveChangesAsync();
+    await _notifier.JobCancelledAsync(jobRequest.Id, jobRequest.TechnicianId, jobRequest.CustomerId);
 
     TempData["Message"] = "Request cancelled.";
     return RedirectToAction("MyRequests");

@@ -91,6 +91,41 @@ namespace FindFix.Controllers;
        
     }
     [HttpGet]
+    public async Task<IActionResult> Services()
+    {
+        var services = await _context.Services
+            .Include(s => s.Technicians)
+            .OrderBy(s => s.Category)
+            .ThenBy(s => s.Name)
+            .ToListAsync();
+        return View(services);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddService(string name, string category)
+    {
+        name = (name ?? string.Empty).Trim();
+        category = string.IsNullOrWhiteSpace(category) ? "Other" : category.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            TempData["Message"] = "Enter a service name.";
+            return RedirectToAction("Services");
+        }
+        if (await _context.Services.AnyAsync(s => s.Name == name))
+        {
+            TempData["Message"] = $"{name} already exists.";
+            return RedirectToAction("Services");
+        }
+
+        _context.Services.Add(new Service { Name = name, Category = category });
+        await _context.SaveChangesAsync();
+        TempData["Message"] = $"{name} added to {category}.";
+        return RedirectToAction("Services");
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Locations()    {
         var locations = await _context.Locations
             .Include(l => l.Areas)

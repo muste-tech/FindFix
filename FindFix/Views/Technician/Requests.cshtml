@@ -22,10 +22,13 @@ else
         };
         <div class="border rounded p-3 mb-3">
             <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <p class="mb-1"><strong>Customer:</strong> @req.CustomerName</p>
-                    <p class="mb-1"><strong>Service:</strong> @req.ServiceName</p>
-                    <p class="mb-1"><strong>Location:</strong> @req.Location</p>
+                <div class="d-flex align-items-start gap-2">
+                    <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = req.CustomerName, ImageUrl = req.CustomerPhotoUrl, Size = "sm" })" />
+                    <div>
+                        <p class="mb-1"><strong>Customer:</strong> @req.CustomerName</p>
+                        <p class="mb-1"><strong>Service:</strong> @req.ServiceName</p>
+                        <p class="mb-1"><strong>Location:</strong> @req.Location</p>
+                    </div>
                 </div>
                 <span class="badge @statusClass">@req.Status</span>
             </div>
@@ -33,9 +36,15 @@ else
             @if (!string.IsNullOrEmpty(req.FaultPhotoUrl))
             {
                 <div class="mb-2">
-                    <a href="@req.FaultPhotoUrl" target="_blank">
-                        <img src="@req.FaultPhotoUrl" alt="Fault photo" class="img-thumbnail" style="max-width:120px;" />
-                    </a>
+                    <div class="text-muted small mb-1">Fault photo (click to enlarge)</div>
+                    <img src="@req.FaultPhotoUrl"
+                         alt="Fault photo for job #@req.Id"
+                         class="ff-thumb ff-photo"
+                         data-photo="@req.FaultPhotoUrl"
+                         data-photo-title="Fault photo - job #@req.Id"
+                         tabindex="0"
+                         role="button"
+                         aria-label="View the fault photo in full size" />
                 </div>
             }
             <p class="mb-2 text-muted"><small>Received: @req.DateCreated.ToString("dd MMM yyyy")</small></p>

@@ -291,6 +291,10 @@ namespace FindFix.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -548,7 +552,7 @@ namespace FindFix.Migrations
             modelBuilder.Entity("FindFix.Models.LocationArea", b =>
                 {
                     b.HasOne("FindFix.Models.Location", "Location")
-                        .WithMany()
+                        .WithMany("Areas")
                         .HasForeignKey("LocationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -681,6 +685,11 @@ namespace FindFix.Migrations
             modelBuilder.Entity("FindFix.Models.JobRequest", b =>
                 {
                     b.Navigation("Review");
+                });
+
+            modelBuilder.Entity("FindFix.Models.Location", b =>
+                {
+                    b.Navigation("Areas");
                 });
 
             modelBuilder.Entity("FindFix.Models.Technician", b =>

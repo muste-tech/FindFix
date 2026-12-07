@@ -15,32 +15,44 @@ else{
     foreach(var req in Model)
     {
         <div class="border rounded p-3 mb-3">
-            <p><strong>Technician:</strong> @req.Technician.User.FullName</p>
-            <p><strong>Service:</strong> @req.Service.Name</p>
-            <p><strong>Status:</strong> @req.Status</p> 
-            <p><strong>Description:</strong> @req.Description</p>
-            <p><strong>Location:</strong> @req.Location</p>
-            <p><strong>Sent:</strong> @req.DateCreated.ToString("dd MMM yyyy")</p>
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="d-flex align-items-start gap-2">
+                    <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = req.Technician.User.FullName, ImageUrl = req.Technician.ProfileImageUrl, Size = "sm" })" />
+                    <div>
+                        <p class="mb-1"><strong>Technician:</strong> @req.Technician.User.FullName</p>
+                        <p class="mb-1"><strong>Service:</strong> @req.Service.Name</p>
+                        <p class="mb-1"><strong>Status:</strong> @req.Status</p>
+                    </div>
+                </div>
+            </div>
+            <p class="mb-1"><strong>Description:</strong> @req.Description</p>
+            <p class="mb-1"><strong>Location:</strong> @req.Location</p>
+            <p class="mb-1"><strong>Sent:</strong> @req.DateCreated.ToString("dd MMM yyyy")</p>
             @if (!string.IsNullOrEmpty(req.FaultPhotoUrl))
             {
-                    <div class="mb-2">
-                    <a href="@req.FaultPhotoUrl" target="_blank">
-                    <img src="@req.FaultPhotoUrl" alt="Fault photo"
-                         class="img-thumbnail" style="max-width: 120px;" />
-                        </a>
-                     </div>
+                <div class="mb-2">
+                    <div class="text-muted small mb-1">Fault photo (click to enlarge)</div>
+                    <img src="@req.FaultPhotoUrl"
+                         alt="Fault photo for job #@req.Id"
+                         class="ff-thumb ff-photo"
+                         data-photo="@req.FaultPhotoUrl"
+                         data-photo-title="Fault photo - job #@req.Id"
+                         tabindex="0"
+                         role="button"
+                         aria-label="View the fault photo in full size" />
+                </div>
             }
             @if(req.Status== FindFix.Models.JobStatus.Completed && req.Review == null)
             {
               <a asp-controller="Customer" asp-action="LeaveReview" asp-route-JobRequestId="@req.Id" class="btn btn-primary">Leave a Review</a>
             }
-            @if (req.Status ==FindFix.Models.JobStatus.pending)
-{
-    <form asp-controller="Customer" asp-action="CancelRequest" asp-route-id="@req.Id" method="post"
-          onsubmit="return confirm('Cancel this request?');" class="mt-2">
-        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel request</button>
-    </form>
-}
+            @if (req.Status == FindFix.Models.JobStatus.pending)
+            {
+                <form asp-controller="Customer" asp-action="CancelRequest" asp-route-id="@req.Id" method="post"
+                      onsubmit="return confirm('Cancel this request?');" class="mt-2">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel request</button>
+                </form>
+            }
         </div>
     }
 }

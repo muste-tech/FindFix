@@ -18,16 +18,29 @@ namespace FindFix.Controllers;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly  ImageServer _imageSaver;
     private readonly ILogger<TechnicianController> _logger;
-    public TechnicianController (AppDbContext context, UserManager<ApplicationUser> userManager, ImageServer imageSaver,ILogger<TechnicianController> logger )
+    private readonly INotificationService _notifier;
+    public TechnicianController (AppDbContext context, UserManager<ApplicationUser> userManager, ImageServer imageSaver,ILogger<TechnicianController> logger, INotificationService notifier )
     {
         _context = context;
         _userManager = userManager;
         _imageSaver = imageSaver;
         _logger= logger;
+        _notifier = notifier;
     }
-    public IActionResult Index ()
+    [HttpGet]
+    public async Task<IActionResult> Index()
     {
-         return View();
+        var userId = _userManager.GetUserId(User);
+        var technician = await _context.Technicians.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.UserId == userId);
+        if (technician == null)
+        {
+            return NotFound();
+        }
+        ViewBag.IsAvailable = technician.IsAvailable;
+        ViewBag.IsVerified = technician.IsVerified;
+        ViewBag.ProfileImageUrl = technician.ProfileImageUrl;
+        return View();
     }
     [HttpGet]
     public async Task<IActionResult> CompleteProfile ( string? stateQuery)
@@ -56,7 +69,8 @@ namespace FindFix.Controllers;
             AllServices = allServices.Select(s => new ServiceOptionViewModel
             {
                 Id =s.Id,
-                Name = s.Name
+                Name = s.Name,
+                Category = s.Category
             }).ToList(),
             Qualifications = technician.Qualifications.Select(q=> new QualificationInputViewModel
             {
@@ -72,32 +86,18 @@ namespace FindFix.Controllers;
         model.Qualifications.Add(new QualificationInputViewModel());
         
 
-        var currentState = stateQuery;
-        if(string.IsNullOrWhiteSpace(currentState) && !string.IsNullOrWhiteSpace(technician.Location))
-        {
-            currentState = await _context.LocationAreas
-            .Where(a => a.Name == technician.Location)
-            .Select(a => a.Location.Name)
-            .FirstOrDefaultAsync();
-        }
-        var states = await _context.Locations
+        // FUTA-only: the area list no longer depends on a state choice
+        ViewBag.Areas = await _context.LocationAreas
+        .Where(a => a.isActive && a.Location.isActive)
+        .OrderBy(a => a.Name)
+        .Select(a => a.Name)
+        .ToListAsync();
+        ViewBag.States = await _context.Locations
         .Where(l => l.isActive)
         .OrderBy(l => l.Name)
         .Select(l => l.Name)
         .ToListAsync();
-
-        var areas = new List<string>();
-        if (!string.IsNullOrWhiteSpace(currentState))
-        {
-            areas = await _context.LocationAreas
-            .Where(a => a.isActive && a.Location.Name == currentState)
-            .OrderBy(a => a.Name)
-            .Select(a => a.Name)
-            .ToListAsync();
-        }
-        ViewBag.States =states;
-        ViewBag.Areas = areas;
-        ViewBag.SelectedState = currentState;
+        ViewBag.SelectedState = ((List<string>?)ViewBag.States)?.FirstOrDefault();
          return View (model);
     }
   
@@ -111,7 +111,8 @@ namespace FindFix.Controllers;
         model.AllServices =allServices.Select(s=> new ServiceOptionViewModel
         {
             Id = s.Id,
-            Name = s.Name
+            Name = s.Name,
+            Category = s.Category
         }).ToList();
         if (!model.SelectedServiceIds.Any())
         {
@@ -193,6 +194,64 @@ namespace FindFix.Controllers;
            TempData["Message"] ="Profile updated successfully.";
         return RedirectToAction ("Index");
     }
+    [HttpGet]
+    public async Task<IActionResult> Reviews()
+    {
+        var userId = _userManager.GetUserId(User);
+        var technician = await _context.Technicians.FirstOrDefaultAsync(t => t.UserId == userId);
+        if (technician == null)
+        {
+            return NotFound();
+        }
+        var reviews = await _context.Reviews
+            .Include(r => r.Customer).ThenInclude(c => c.User)
+            .Include(r => r.JobRequest).ThenInclude(j => j.Service)
+            .Where(r => r.TechnicianId == technician.Id)
+            .OrderByDescending(r => r.DateCreated)
+            .Select(r => new TechnicianReviewRow
+            {
+                ReviewId = r.Id,
+                Rating = r.Rating,
+                Comment = r.Comment,
+                DateCreated = r.DateCreated,
+                CustomerName = r.Customer.User.FullName,
+                ServiceName = r.JobRequest.Service.Name,
+                JobRequestId = r.JobRequestId
+            })
+            .ToListAsync();
+
+        var model = new TechnicianReviewsViewModel
+        {
+            AverageRating = technician.AverageRating,
+            ReviewCount = technician.ReviewCount,
+            Reviews = reviews,
+            FiveStars = reviews.Count(r => r.Rating == 5),
+            FourStars = reviews.Count(r => r.Rating == 4),
+            ThreeStars = reviews.Count(r => r.Rating == 3),
+            TwoStars = reviews.Count(r => r.Rating == 2),
+            OneStar = reviews.Count(r => r.Rating == 1)
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleAvailability()
+    {
+        var userId = _userManager.GetUserId(User);
+        var technician = await _context.Technicians.FirstOrDefaultAsync(t => t.UserId == userId);
+        if (technician == null)
+        {
+            return NotFound();
+        }
+        technician.IsAvailable = !technician.IsAvailable;
+        await _context.SaveChangesAsync();
+        TempData["Message"] = technician.IsAvailable
+            ? "You are visible in search again."
+            : "You are hidden from search until you turn availability back on.";
+        return RedirectToAction("Index");
+    }
+
     public async Task<IActionResult> Requests()
     {
         var userId = _userManager.GetUserId(User);
@@ -216,7 +275,8 @@ namespace FindFix.Controllers;
             Location = j.Location,
             Status = j.Status,
             DateCreated = j.DateCreated,
-            FaultPhotoUrl = j.FaultPhotoUrl
+            FaultPhotoUrl = j.FaultPhotoUrl,
+            CustomerPhotoUrl = j.Customer.ProfileImageUrl
         }).ToListAsync();
         return View(requests);
     }
@@ -252,6 +312,7 @@ namespace FindFix.Controllers;
       {
         jobRequest.Status = JobStatus.InProgress;
         await _context.SaveChangesAsync();
+        await _notifier.JobStatusChangedAsync(jobRequest, $"Job #{jobRequest.Id} started.");
       }
       return RedirectToAction("Requests");
     }
@@ -275,6 +336,7 @@ namespace FindFix.Controllers;
       {
         jobRequest.Status = JobStatus.Completed;
         await _context.SaveChangesAsync();
+        await _notifier.JobStatusChangedAsync(jobRequest, $"Job #{jobRequest.Id} completed.");
       }
       return RedirectToAction("Requests");
     }
@@ -296,32 +358,25 @@ namespace FindFix.Controllers;
         {
             JobRequest.Status = newStatus;
             await _context.SaveChangesAsync();
+            var verb = newStatus == JobStatus.Accepted ? "accepted" : "declined";
+            await _notifier.JobStatusChangedAsync(JobRequest, $"Job #{JobRequest.Id} {verb}.");
         }
         return RedirectToAction("Requests");
     
     }
     private async Task LoadLocationLists(TechnicianProfileViewModel model, string? stateQuery)
     {
+       // FUTA-only: one state, so every area is available
        ViewBag.States = await _context.Locations
        .Where(l=>l.isActive) 
        .OrderBy(l => l.Name)
        .Select(l=>l.Name)
        .ToListAsync();
-       var currentState = stateQuery;
-       if(string.IsNullOrWhiteSpace(currentState) && !string.IsNullOrWhiteSpace(model.Location))
-        {
-            currentState = await _context.LocationAreas
-            .Where(a => a.Name == model.Location)
-            .Select(a => a.Location.Name)
-            .FirstOrDefaultAsync();
-        }
-          ViewBag.Areas = string.IsNullOrWhiteSpace(currentState)
-          ? new List<string>()
-          :await _context.LocationAreas
-          .Where(a => a.isActive && a.Location.Name == currentState)
-          .OrderBy(a => a.Name)
-          .Select(a => a.Name)
-          .ToListAsync();
-          ViewBag.SelectedState = currentState;
+       ViewBag.Areas = await _context.LocationAreas
+       .Where(a => a.isActive && a.Location.isActive)
+       .OrderBy(a => a.Name)
+       .Select(a => a.Name)
+       .ToListAsync();
+       ViewBag.SelectedState = stateQuery ?? ((List<string>?)ViewBag.States)?.FirstOrDefault();
     }
 }

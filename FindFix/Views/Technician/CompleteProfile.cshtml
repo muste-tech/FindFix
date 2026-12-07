@@ -23,32 +23,30 @@
     </div>
     @if(!string.IsNullOrEmpty(Model.ProfileImageUrl))
     {
-        <img src="@Model.ProfileImageUrl" alt="Current photo" class="rounded mb-2" style="width: 96px;height: 96px;object-fit:cover;"/>
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = User.Identity?.Name ?? "Me", ImageUrl = Model.ProfileImageUrl, Size = "lg" })" />
+            <div class="text-muted small">Your picture is oval everywhere it appears.<br />Click it to see the full photo.</div>
+        </div>
     }
     <div class="mb-3">
-        <label class="form-label fw-semibold" for="stateQuery">State</label>
-        <select name="stateQuery" id="stateQuery" class="form-select mb-2" onchange="this.form.method ='get';
-         this.form.action='/Technician/CompleteProfile'; this.form.submit();">
-            <option value="">-- Choose a state --</option>
-            @foreach(var s in states)
-            {
-                <option value="@s" selected="@(s == selectedState)">@s</option>
-            }
-        </select>
-
-     <label class="form-label fw-semibold" for="location">Area</label>
-        <select name="location" id="location" class="form-select" >
+        <label class="form-label fw-semibold" for="location">Area on / around campus</label>
+        <select name="location" id="location" class="form-select">
             <option value="">-- Choose an area --</option>
+            @if (!string.IsNullOrWhiteSpace(Model.Location) && !areas.Contains(Model.Location))
+            {
+                <option value="@Model.Location" selected>@Model.Location (saved)</option>
+            }
             @foreach(var a in areas)
             {
                 <option value="@a" selected="@(a == Model.Location)">@a</option>
             }
         </select>
+        <small class="text-muted">Gates, hostels, faculties and every lodge area around FUTA are listed.</small>
     </div>
   
     <div class="form-group">
         <label asp-for="YearsOfExperience"></label>
-        <textarea asp-for="YearsOfExperience" class="form-control" rows="3"></textarea>
+        <input asp-for="YearsOfExperience" type="number" min="0" max="60" class="form-control" />
         <span asp-validation-for="YearsOfExperience" class="text-danger"></span>
     </div>
     <div class="form-group">
@@ -57,20 +55,36 @@
         <span asp-validation-for="PhoneNumber" class="text-danger"></span>
     </div>
      <div class="form-group">
-        <label>Services Offered</label>
-        @for(int i =0; i< Model.AllServices.Count; i++)
-        {
-           var service = Model.AllServices[i];
-           <div class="form-check">
-            <input type="checkbox"
-            name="SelectedServiceIds"
-            value="@service.Id"
-            class="form-check-input"
-            checked="@Model.SelectedServiceIds.Contains(service.Id)">
-            <label class="form-check-label">@service.Name</label>
-           </div>
-           
+        <label class="fw-semibold mb-1">Services Offered</label>
+        <p class="text-muted small mb-2">Tick everything you can do. Customers pick from this list when they search.</p>
+        @{
+            var serviceGroups = Model.AllServices
+                .GroupBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
+                .OrderBy(g => g.Key)
+                .ToList();
         }
+        <div class="row g-2">
+            @foreach (var group in serviceGroups)
+            {
+                <div class="col-md-6">
+                    <div class="border rounded p-3 h-100">
+                        <div class="fw-semibold mb-2">@group.Key</div>
+                        @foreach (var service in group)
+                        {
+                            <div class="form-check">
+                                <input type="checkbox"
+                                       name="SelectedServiceIds"
+                                       value="@service.Id"
+                                       class="form-check-input"
+                                       id="service-@service.Id"
+                                       checked="@Model.SelectedServiceIds.Contains(service.Id)">
+                                <label class="form-check-label" for="service-@service.Id">@service.Name</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
         <span asp-validation-for="SelectedServiceIds" class="text-danger"></span>
     </div> 
     @{

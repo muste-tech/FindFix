@@ -1,0 +1,61 @@
+@model FindFix.Models.ViewModels.TechnicianReviewsViewModel
+@{
+    ViewData["Title"] = "My Reviews";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">My Reviews</h2>
+    <a asp-controller="Technician" asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to dashboard</a>
+</div>
+
+@if (Model.ReviewCount == 0)
+{
+    <p class="text-muted">No reviews yet. Reviews appear here after a customer completes a job with you.</p>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="border rounded p-3 text-center h-100">
+                <div class="display-6">@Model.AverageRating.ToString("0.0")</div>
+                <div class="text-warning">@(new string('\u2605', (int)Math.Round(Model.AverageRating)))</div>
+                <div class="text-muted small">@Model.ReviewCount review@(Model.ReviewCount == 1 ? "" : "s")</div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="border rounded p-3 h-100">
+                @foreach (var (label, count) in new[] {
+                    ("5 stars", Model.FiveStars), ("4 stars", Model.FourStars),
+                    ("3 stars", Model.ThreeStars), ("2 stars", Model.TwoStars),
+                    ("1 star", Model.OneStar) })
+                {
+                    var pct = Model.ReviewCount == 0 ? 0 : (int)Math.Round(100.0 * count / Model.ReviewCount);
+                    <div class="d-flex align-items-center mb-1">
+                        <span class="me-2 small" style="width:60px;">@label</span>
+                        <div class="progress flex-grow-1 me-2" style="height:10px;">
+                            <div class="progress-bar bg-warning" role="progressbar" style="width:@(pct)%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <span class="small text-muted" style="width:24px;">@count</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    foreach (var r in Model.Reviews)
+    {
+        <div class="border-bottom py-3">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <strong>@r.CustomerName</strong>
+                    <span class="text-warning ms-1">@(new string('\u2605', r.Rating))</span>
+                    <span class="text-muted small ms-1">@r.ServiceName</span>
+                </div>
+                <small class="text-muted">@r.DateCreated.ToString("dd MMM yyyy")</small>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(r.Comment))
+            {
+                <p class="mb-0 mt-1">@r.Comment</p>
+            }
+        </div>
+    }
+}

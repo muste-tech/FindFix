@@ -9,12 +9,27 @@
         <form asp-controller="Customer" asp-action="Search" method="get">
             <div class="row g-2">
                 <div class="col-md-5">
-                    <input type="text" name="serviceQuery" class="form-control form-control-lg"
-                           placeholder="What do you need help with?" aria-label="Service" />
+                    <select name="serviceQuery" class="form-select form-select-lg" aria-label="Service you need">
+                        <option value="">What do you need help with?</option>
+                        @foreach (var group in (ViewBag.ServiceGroups as List<FindFix.Models.ViewModels.ServiceGroupViewModel>) ?? new List<FindFix.Models.ViewModels.ServiceGroupViewModel>())
+                        {
+                            <optgroup label="@group.Category">
+                                @foreach (var service in group.Services)
+                                {
+                                    <option value="@service.Name">@service.Name</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
                 </div>
                 <div class="col-md-5">
-                    <input type="text" name="areaQuery" class="form-control form-control-lg"
-                           placeholder="Your area, e.g. Ibadan" aria-label="Area" />
+                    <select name="areaQuery" class="form-select form-select-lg" aria-label="Area around FUTA">
+                        <option value="">Any area around FUTA</option>
+                        @foreach (var a in (ViewBag.Areas as List<string>) ?? new List<string>())
+                        {
+                            <option value="@a">@a</option>
+                        }
+                    </select>
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-brand btn-lg w-100">Search</button>

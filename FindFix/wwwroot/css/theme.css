@@ -60,3 +60,70 @@ h2{
 .footer {
     background: var(--surface);
 }
+
+/* Oval profile pictures, used for technicians on cards and profile pages */
+.ff-avatar {
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--surface);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    display: inline-block;
+    vertical-align: middle;
+}
+.ff-avatar-sm {
+    width: 44px;
+    height: 44px;
+}
+.ff-avatar-md {
+    width: 64px;
+    height: 64px;
+}
+.ff-avatar-lg {
+    width: 96px;
+    height: 96px;
+}
+.ff-avatar-xl {
+    width: 132px;
+    height: 132px;
+}
+
+/* A picture that can be clicked to open the photo viewer */
+.ff-photo {
+    cursor: zoom-in;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.ff-photo:hover,
+.ff-photo:focus-visible {
+    transform: scale(1.04);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.ff-photo:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Initials shown when someone has not uploaded a picture */
+.ff-avatar-placeholder {
+    border-radius: 50%;
+    background: var(--brand);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    flex: 0 0 auto;
+    user-select: none;
+}
+.ff-avatar-placeholder.ff-avatar-sm { font-size: 0.95rem; }
+.ff-avatar-placeholder.ff-avatar-md { font-size: 1.25rem; }
+.ff-avatar-placeholder.ff-avatar-lg { font-size: 1.85rem; }
+.ff-avatar-placeholder.ff-avatar-xl { font-size: 2.5rem; }
+
+/* Fault photos on request pages: a clear thumbnail that opens the viewer */
+.ff-thumb {
+    max-width: 160px;
+    max-height: 160px;
+    object-fit: cover;
+    border-radius: 10px;
+}

@@ -1,6 +1,6 @@
 @model FindFix.Models.ViewModels.CreateJobRequestViewModel
 @{
-    ViewData ["Title"] ="Request" + Model.TechnicianName;
+    ViewData ["Title"] = "Request " + Model.TechnicianName;
 }
 <h2>Request @Model.TechnicianName</h2>
 <form asp-controller="Customer" asp-action="RequestJob" method="post" enctype="multipart/form-data">
@@ -28,9 +28,20 @@
           <small class="text-muted">JPG, PNG or WEBP, up to 5 MB.</small>
     </div>
     <div class="form-group">
-        <label asp-for="Location"></label>
-        <input asp-for="Location" class="form-control" placeholder="Where is the job?">
+        <label asp-for="Location" class="fw-semibold">Where is the job?</label>
+        <select asp-for="Location" class="form-select">
+            <option value="">-- Choose an area --</option>
+            @if (!string.IsNullOrWhiteSpace(Model.Location) && !Model.Areas.Contains(Model.Location))
+            {
+                <option value="@Model.Location" selected>@Model.Location (saved)</option>
+            }
+            @foreach (var a in Model.Areas)
+            {
+                <option value="@a" selected="@(a == Model.Location)">@a</option>
+            }
+        </select>
         <span asp-validation-for="Location" class="text-danger"></span>
+        <small class="text-muted">Campus buildings, hostels, gates and the areas around them.</small>
     </div>
     <button type="submit" class="btn btn-primary">Send Request</button>
 </form>

@@ -4,6 +4,13 @@
 <h2>Welcome, @User.Identity?.Name</h2>
 <p class="text-muted">Keep your profile up to date, then accept and complete the jobs you are sent.</p>
 
+@if (!string.IsNullOrEmpty(ViewBag.ProfileImageUrl as string))
+{
+    <div class="mb-3">
+        <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = User.Identity?.Name ?? "Me", ImageUrl = ViewBag.ProfileImageUrl as string, Size = "lg" })" />
+    </div>
+}
+
 <div class="row g-3 mt-1">
     <div class="col-md-6">
         <div class="card-panel h-100">
@@ -16,7 +23,22 @@
         <div class="card-panel h-100">
             <h3 class="h5">My profile</h3>
             <p class="text-muted">Update your services, area, experience, phone number, and photo.</p>
-            <a asp-controller="Technician" asp-action="CompleteProfile" class="btn btn-outline-secondary">Edit My Profile</a>
+            <a asp-controller="Technician" asp-action="CompleteProfile" class="btn btn-outline-secondary">Edit My Profile</a>        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">My reviews</h3>
+            <p class="text-muted">See your average rating and what customers said about completed jobs.</p>
+            <a asp-controller="Technician" asp-action="Reviews" class="btn btn-outline-secondary">View My Reviews</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card-panel h-100">
+            <h3 class="h5">Availability</h3>
+            <p class="text-muted">@(ViewBag.IsAvailable == true ? "You are currently visible in search." : "You are currently hidden from search.") Turn availability off to disappear from search while you are busy.</p>
+            <form asp-controller="Technician" asp-action="ToggleAvailability" method="post">
+                <button type="submit" class="btn btn-outline-secondary">Toggle availability</button>
+            </form>
         </div>
     </div>
 </div>

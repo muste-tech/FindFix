@@ -2,23 +2,28 @@
 @{
     ViewData["Title"] = Model.FullName;
 }
-<h2>@Model.FullName
-    @if (Model.IsVerified)
-    {
-        <span class="badge bg-success align-middle">Verified</span>
-    }
-</h2>
-<p>
-    @if (Model.ReviewCount > 0)
-    {
-        <strong>@Model.AverageRatng.ToString("0.0") @('\u2605')</strong>
-        <text>(@Model.ReviewCount reviews)</text>
-    }
-    else
-    {
-        <span class="badge bg-secondary">New</span>
-    }
-</p>
+<div class="d-flex align-items-center gap-3 mb-2">
+    <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = Model.FullName, ImageUrl = Model.ProfileImageUrl, Size = "xl" })" />
+    <div>
+        <h2 class="mb-1">@Model.FullName
+            @if (Model.IsVerified)
+            {
+                <span class="badge bg-success align-middle">Verified</span>
+            }
+        </h2>
+        <p class="mb-0">
+            @if (Model.ReviewCount > 0)
+            {
+                <strong>@Model.AverageRatng.ToString("0.0") @('\u2605')</strong>
+                <text>(@Model.ReviewCount reviews)</text>
+            }
+            else
+            {
+                <span class="badge bg-secondary">New</span>
+            }
+        </p>
+    </div>
+</div>
 <p>@Model.Description</p>
 <p><strong>Location :</strong> @Model.Location</p>
 <p><strong>Experience :</strong> @Model.YearsOfExperience years</p>
