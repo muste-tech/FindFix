@@ -59,6 +59,9 @@ namespace FindFix.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
 
+                    b.Property<bool>("NotificationsEnabled")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("longtext");
 
@@ -103,7 +106,8 @@ namespace FindFix.Migrations
 
                     b.Property<string>("Location")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("ProfileImageUrl")
                         .IsRequired()
@@ -115,9 +119,46 @@ namespace FindFix.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .IsUnique();
 
                     b.ToTable("Customers");
+                });
+
+            modelBuilder.Entity("FindFix.Models.JobMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("DateSent")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("JobRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ReadByRecipient")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("SenderName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SenderUserId")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobRequestId", "DateSent");
+
+                    b.ToTable("JobMessages");
                 });
 
             modelBuilder.Entity("FindFix.Models.JobRequest", b =>
@@ -128,11 +169,19 @@ namespace FindFix.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CancellationNote")
+                        .HasMaxLength(400)
+                        .HasColumnType("varchar(400)");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeclineReason")
+                        .HasMaxLength(400)
+                        .HasColumnType("varchar(400)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -143,10 +192,12 @@ namespace FindFix.Migrations
 
                     b.Property<string>("Location")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
-                    b.Property<string>("ProfileImageUrl")
-                        .HasColumnType("longtext");
+                    b.Property<byte[]>("RowVersion")
+                        .IsRequired()
+                        .HasColumnType("longblob");
 
                     b.Property<int>("ServiceId")
                         .HasColumnType("int");
@@ -159,11 +210,11 @@ namespace FindFix.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CustomerId");
-
                     b.HasIndex("ServiceId");
 
-                    b.HasIndex("TechnicianId");
+                    b.HasIndex("CustomerId", "Status", "DateCreated");
+
+                    b.HasIndex("TechnicianId", "Status", "DateCreated");
 
                     b.ToTable("JobRequests");
                 });
@@ -178,12 +229,16 @@ namespace FindFix.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
 
                     b.Property<bool>("isActive")
                         .HasColumnType("tinyint(1)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Locations");
                 });
@@ -201,14 +256,16 @@ namespace FindFix.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)");
 
                     b.Property<bool>("isActive")
                         .HasColumnType("tinyint(1)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("LocationId");
+                    b.HasIndex("LocationId", "Name")
+                        .IsUnique();
 
                     b.ToTable("LocationAreas");
                 });
@@ -262,14 +319,29 @@ namespace FindFix.Migrations
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<bool>("IsReported")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("JobRequestId")
                         .HasColumnType("int");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("ReplyDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ReportReason")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ReportedAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<int>("TechnicianId")
                         .HasColumnType("int");
+
+                    b.Property<string>("TechnicianReply")
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -278,7 +350,7 @@ namespace FindFix.Migrations
                     b.HasIndex("JobRequestId")
                         .IsUnique();
 
-                    b.HasIndex("TechnicianId");
+                    b.HasIndex("TechnicianId", "DateCreated");
 
                     b.ToTable("Reviews");
                 });
@@ -293,21 +365,23 @@ namespace FindFix.Migrations
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
 
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("ImageUrl")
-                        .IsRequired()
-                        .HasColumnType("longtext");
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Services");
                 });
@@ -341,7 +415,8 @@ namespace FindFix.Migrations
 
                     b.Property<string>("Location")
                         .IsRequired()
-                        .HasColumnType("longtext");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("ProfileImageUrl")
                         .IsRequired()
@@ -359,7 +434,10 @@ namespace FindFix.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasIndex("IsAvailable", "IsProfileComplete");
 
                     b.ToTable("Technicians");
                 });
@@ -520,6 +598,17 @@ namespace FindFix.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FindFix.Models.JobMessage", b =>
+                {
+                    b.HasOne("FindFix.Models.JobRequest", "JobRequest")
+                        .WithMany("Messages")
+                        .HasForeignKey("JobRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobRequest");
                 });
 
             modelBuilder.Entity("FindFix.Models.JobRequest", b =>
@@ -684,6 +773,8 @@ namespace FindFix.Migrations
 
             modelBuilder.Entity("FindFix.Models.JobRequest", b =>
                 {
+                    b.Navigation("Messages");
+
                     b.Navigation("Review");
                 });
 

@@ -1,0 +1,26 @@
+@model FindFix.Models.ViewModels.SectionMenuViewModel
+@if (Model.HasItems)
+{
+    <nav class="ff-section-menu mb-4" aria-label="@Model.SectionLabel menu">
+        @if (!string.IsNullOrWhiteSpace(Model.SectionLabel))
+        {
+            <span class="ff-section-label">@Model.SectionLabel</span>
+        }
+        <div class="ff-section-tabs">
+            @foreach (var item in Model.Items)
+            {
+                <a href="@item.Url"
+                   class="ff-section-tab @(item.IsActive ? "active" : "")"
+                   aria-current="@(item.IsActive ? "page" : null)">
+                    <span class="ff-section-tab-label">
+                        @item.Label
+                        @if (item.Count.HasValue)
+                        {
+                            <span class="ff-section-count">@item.Count</span>
+                        }
+                    </span>
+                </a>
+            }
+        </div>
+    </nav>
+}

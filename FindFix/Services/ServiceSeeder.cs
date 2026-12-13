@@ -94,11 +94,23 @@ public static class ServiceSeeder
                 continue;
             }
 
-            context.Services.Add(new Service { Name = name, Category = category });
+            context.Services.Add(new Service { Name = name, Category = category, IsActive = true });
             added++;
         }
 
-        await context.SaveChangesAsync();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (RatingService.IsUniqueViolation(ex))
+        {
+            // Another instance seeded the same rows at the same moment.
+            logger.LogWarning("Service seeding raced another instance; the unique index kept the catalogue clean.");
+            foreach (var entry in context.ChangeTracker.Entries<Service>().Where(e => e.State == EntityState.Added).ToList())
+            {
+                entry.State = EntityState.Detached;
+            }
+        }
         if (added > 0)
         {
             logger.LogInformation("Added {Count} services to the catalogue.", added);

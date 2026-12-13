@@ -8,8 +8,11 @@ public class TechnicianProfileViewModel
    [StringLength(500)]
    public string Description {get; set;} = string.Empty;
    [Required]
+   [StringLength(255)]
    public string Location {get; set;} = string.Empty;
    [Required]
+   [Phone]
+   [StringLength(20)]
    public string? PhoneNumber {get; set;}
    [Range(0, 60)]
    [Display (Name = "Year Of Experience")]

@@ -1,0 +1,13 @@
+.git
+.gitignore
+**/bin
+**/obj
+.vs
+findfix-db/
+FindFix/wwwroot/uploads/
+*.user
+.env
+.env.example
+*.md
+Dockerfile.vercel
+docker-compose.yml

@@ -1,55 +1,70 @@
-@model FindFix.Models.ViewModels.CustomerProfileViewModel
+﻿@model FindFix.Models.ViewModels.CustomerProfileViewModel
 @{
     ViewData["Title"] = "My Profile";
 }
-<h2>My Profile</h2>
-<p class="text-muted">FindFix covers the FUTA campus, so you only need to pick the area you are in.</p>
+<partial name="_SectionMenu" model='FindFix.Services.SectionMenu.ForCustomer("EditProfile")' />
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Account</p>
+        <h1 class="ff-page-title">My profile</h1>
+        <p class="ff-page-sub">FindFix covers the FUTA campus, so you only need to pick the area you are in.</p>
+    </div>
+    <div class="ff-page-actions">
+        <a asp-controller="Customer" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+</header>
 
 <form asp-controller="Customer" asp-action="EditProfile" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
-    <div class="d-flex align-items-center gap-3 mb-3">
-        <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = Model.FullName, ImageUrl = Model.ProfileImageUrl, Size = "lg" })" />
-        <div class="text-muted small">
-            Your picture is oval everywhere it appears.<br />
-            Click it to see the full photo.
+    <section class="card-panel mb-3">
+        <h2 class="ff-panel-title mb-3">Your details</h2>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+            <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = Model.FullName, ImageUrl = Model.ProfileImageUrl, Size = "lg" })" />
+            <div class="min-w-0">
+                <label asp-for="ProfilePhoto" class="form-label mb-1">Profile photo (optional)</label>
+                <input asp-for="ProfilePhoto" type="file" class="form-control" accept=".jpg, .jpeg, .png, .webp" />
+                <small class="text-muted">JPG, PNG or WEBP, up to 5 MB. Click your photo to see it full size.</small>
+            </div>
         </div>
-    </div>
 
-    <div class="form-group mb-3">
-        <label asp-for="FullName"></label>
-        <input asp-for="FullName" class="form-control" />
-        <span asp-validation-for="FullName" class="text-danger"></span>
-    </div>
-    <div class="form-group mb-3">
-        <label asp-for="PhoneNumber"></label>
-        <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 09160693906" />
-        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-    </div>
-    <div class="form-group mb-3">
-        <label asp-for="ProfilePhoto" class="form-label fw-semibold">Profile photo (optional)</label>
-        <input asp-for="ProfilePhoto" type="file" class="form-control" accept=".jpg, .jpeg, .png, .webp" />
-        <small class="text-muted">JPG, PNG or WEBP, up to 5 MB.</small>
-    </div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PhoneNumber" class="form-label"></label>
+                <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 09160693906" />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                <small class="text-muted">Only the technician you book sees this.</small>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Location" class="form-label">Area on / around campus</label>
+                <select asp-for="Location" class="form-select">
+                    <option value="">Choose an area</option>
+                    @if (!string.IsNullOrWhiteSpace(Model.Location) && !Model.Areas.Contains(Model.Location))
+                    {
+                        <option value="@Model.Location" selected>@Model.Location (saved)</option>
+                    }
+                    @foreach (var a in Model.Areas)
+                    {
+                        <option value="@a" selected="@(a == Model.Location)">@a</option>
+                    }
+                </select>
+                <span asp-validation-for="Location" class="text-danger"></span>
+                <small class="text-muted">Gates, hostels, faculties and every lodge area around FUTA are listed.</small>
+            </div>
+        </div>
+    </section>
 
-    <div class="form-group mb-3">
-        <label asp-for="Location" class="form-label fw-semibold">Area on / around campus</label>
-        <select asp-for="Location" class="form-select">
-            <option value="">-- Choose an area --</option>
-            @if (!string.IsNullOrWhiteSpace(Model.Location) && !Model.Areas.Contains(Model.Location))
-            {
-                <option value="@Model.Location" selected>@Model.Location (saved)</option>
-            }
-            @foreach (var a in Model.Areas)
-            {
-                <option value="@a" selected="@(a == Model.Location)">@a</option>
-            }
-        </select>
-        <span asp-validation-for="Location" class="text-danger"></span>
-        <small class="text-muted">Gates, hostels, faculties and every lodge area around FUTA are listed.</small>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-brand">Save changes</button>
+        <a asp-controller="Customer" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
     </div>
-
-    <button type="submit" class="btn btn-brand">Save</button>
 </form>
 
 @section Scripts {

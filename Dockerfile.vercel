@@ -1,0 +1,32 @@
+# FindFix on Vercel — ASP.NET Core runs as a Vercel Function container.
+# Vercel detects this file (it takes precedence over the root Dockerfile),
+# builds the image, and routes all traffic to the app on $PORT.
+# Guide: https://vercel.com/kb/guide/dot-net-asp-net-on-vercel-with-docker
+
+# ---- build ----
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Restore first so this layer is cached until the project file changes.
+COPY FindFix/FindFix.csproj FindFix/
+RUN dotnet restore FindFix/FindFix.csproj
+
+COPY FindFix/ FindFix/
+RUN dotnet publish FindFix/FindFix.csproj -c Release --no-restore -o /app/publish /p:UseAppHost=false
+
+# ---- runtime ----
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS final
+WORKDIR /app
+
+COPY --from=build /app/publish ./
+
+# Vercel routes container traffic to $PORT (default 80). Running as the
+# image's non-root `app` user on a privileged port can fail, so pin 8080
+# and set PORT=8080 in the Vercel project settings too.
+ENV PORT=8080 \
+    ASPNETCORE_ENVIRONMENT=Production \
+    DOTNET_EnableDiagnostics=0
+
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "FindFix.dll"]

@@ -12,5 +12,13 @@ public class Review
     public int TechnicianId {get; set;}
     public Technician Technician {get; set;} = null!;
 
+    /// <summary>The technician's public answer to this review.</summary>
+    public string? TechnicianReply {get; set;}
+    public DateTime? ReplyDate {get; set;}
+
+    /// <summary>A technician can flag a review they believe is unfair or abusive.</summary>
+    public bool IsReported {get; set;}
+    public string? ReportReason {get; set;}
+    public DateTime? ReportedAt {get; set;}
 
 }

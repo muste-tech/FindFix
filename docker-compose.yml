@@ -1,0 +1,58 @@
+# FindFix — one-command production deploy
+#
+#   cp .env.example .env     # fill in your secrets (never commit .env)
+#   docker compose up -d --build
+#   -> http://localhost:8080  (put your domain/reverse proxy in front)
+#
+# The app applies EF migrations itself on first boot
+# (Database:ApplyMigrations=true) and seeds roles/locations/services.
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-findfix_db}
+      MYSQL_USER: ${MYSQL_USER:-findfix}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [findfix]
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=${MYSQL_DATABASE:-findfix_db};User=${MYSQL_USER:-findfix};Password=${MYSQL_PASSWORD};"
+      # Email (required or new users can't confirm their account)
+      Email__Enabled: "true"
+      Email__Host: ${EMAIL_HOST:-}
+      Email__Port: ${EMAIL_PORT:-465}
+      Email__From: ${EMAIL_FROM:-}
+      Email__Username: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+    volumes:
+      - app_data:/data
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    networks: [findfix]
+
+volumes:
+  db_data:
+  app_data:
+
+networks:
+  findfix:

@@ -1,44 +1,218 @@
+@model FindFix.Models.ViewModels.TechnicianDashboardViewModel
 @{
-    ViewData ["Title"] = "Technician Dashboard";
+    ViewData["Title"] = "Technician Dashboard";
 }
-<h2>Welcome, @User.Identity?.Name</h2>
-<p class="text-muted">Keep your profile up to date, then accept and complete the jobs you are sent.</p>
+<partial name="_SectionMenu" model="Model.Menu" />
 
-@if (!string.IsNullOrEmpty(ViewBag.ProfileImageUrl as string))
+<header class="ff-page-head">
+    <div class="d-flex align-items-center gap-3">
+        <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = Model.FirstName, ImageUrl = Model.ProfileImageUrl, Size = "lg" })" />
+        <div>
+            <p class="ff-eyebrow mb-1">Technician dashboard</p>
+            <h1 class="ff-page-title">Welcome, @Model.FirstName</h1>
+            <p class="ff-page-sub">
+                @if (Model.IsAvailable)
+                {
+                    <text>You are visible in search, so customers can send you work.</text>
+                }
+                else
+                {
+                    <text>You are hidden from search right now.</text>
+                }
+            </p>
+        </div>
+    </div>
+    <div class="ff-page-actions">
+        @if (Model.IsVerified)
+        {
+            <span class="badge bg-success">Verified</span>
+        }
+        else
+        {
+            <span class="badge bg-warning">Not verified yet</span>
+        }
+        @* Technicians can hire too, so give them a way back to the hiring side *@
+        <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">Jobs I've sent</a>
+        <a asp-controller="Customer" asp-action="Search" class="btn btn-outline-secondary">Hire a technician</a>
+        <a asp-controller="Technician" asp-action="CompleteProfile" class="btn btn-outline-secondary">Edit profile</a>
+    </div>
+</header>
+
+@if (!Model.IsProfileComplete)
 {
-    <div class="mb-3">
-        <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = User.Identity?.Name ?? "Me", ImageUrl = ViewBag.ProfileImageUrl as string, Size = "lg" })" />
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Finish your profile to get jobs.</strong>
+            Customers need your services, area and phone number before they can request you.
+        </div>
+        <a asp-controller="Technician" asp-action="CompleteProfile" class="btn btn-sm btn-brand">Complete profile</a>
     </div>
 }
 
-<div class="row g-3 mt-1">
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">Job requests</h3>
-            <p class="text-muted">Accept or decline pending jobs, then start and complete the work.</p>
-            <a asp-controller="Technician" asp-action="Requests" class="btn btn-brand">View Job Requests</a>
+<div class="ff-stat-grid mb-4">
+    <a asp-controller="Technician" asp-action="Requests" asp-route-status="pending" class="ff-stat">
+        <span class="ff-stat-icon accent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zm.995-14.901a1 1 0 1 0-1.99 0A5.002 5.002 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901z"/>
+            </svg>
+        </span>
+        <div>
+            <div class="ff-stat-value">@Model.PendingCount</div>
+            <div class="ff-stat-label">New requests</div>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">My profile</h3>
-            <p class="text-muted">Update your services, area, experience, phone number, and photo.</p>
-            <a asp-controller="Technician" asp-action="CompleteProfile" class="btn btn-outline-secondary">Edit My Profile</a>        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">My reviews</h3>
-            <p class="text-muted">See your average rating and what customers said about completed jobs.</p>
-            <a asp-controller="Technician" asp-action="Reviews" class="btn btn-outline-secondary">View My Reviews</a>
+    </a>
+    <a asp-controller="Technician" asp-action="Requests" asp-route-status="InProgress" class="ff-stat">
+        <span class="ff-stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 3.5a.5.5 0 0 0-1 0V8a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 7.71V3.5z"/>
+                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+            </svg>
+        </span>
+        <div>
+            <div class="ff-stat-value">@Model.ActiveCount</div>
+            <div class="ff-stat-label">Jobs in progress</div>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">Availability</h3>
-            <p class="text-muted">@(ViewBag.IsAvailable == true ? "You are currently visible in search." : "You are currently hidden from search.") Turn availability off to disappear from search while you are busy.</p>
-            <form asp-controller="Technician" asp-action="ToggleAvailability" method="post">
-                <button type="submit" class="btn btn-outline-secondary">Toggle availability</button>
-            </form>
+    </a>
+    <a asp-controller="Technician" asp-action="Requests" asp-route-status="Completed" class="ff-stat">
+        <span class="ff-stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M10.854 5.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7.5 7.793l2.646-2.647a.5.5 0 0 1 .708 0z"/>
+                <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2z"/>
+            </svg>
+        </span>
+        <div>
+            <div class="ff-stat-value">@Model.CompletedCount</div>
+            <div class="ff-stat-label">Completed jobs</div>
         </div>
-    </div>
+    </a>
+    <a asp-controller="Technician" asp-action="Reviews" class="ff-stat">
+        <span class="ff-stat-icon accent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/>
+            </svg>
+        </span>
+        <div>
+            <div class="ff-stat-value">
+                @if (Model.ReviewCount > 0)
+                {
+                    <text>@Model.AverageRating.ToString("0.0") &#9733;</text>
+                }
+                else
+                {
+                    <text>&mdash;</text>
+                }
+            </div>
+            <div class="ff-stat-label">@(Model.ReviewCount > 0 ? $"{Model.ReviewCount} review{(Model.ReviewCount == 1 ? "" : "s")}" : "No reviews yet")</div>
+        </div>
+    </a>
 </div>
+
+<div class="ff-split mb-4">
+    <section class="card-panel">
+        <div class="ff-panel-head">
+            <div>
+                <h2 class="ff-panel-title">Waiting for your answer</h2>
+                <p class="ff-panel-sub">New requests appear here as soon as they arrive.</p>
+            </div>
+            <a asp-controller="Technician" asp-action="Requests" class="ff-panel-link">All requests &rarr;</a>
+        </div>
+
+        @if (!Model.LatestRequests.Any())
+        {
+            <div class="ff-empty">
+                <div class="ff-empty-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zm.995-14.901a1 1 0 1 0-1.99 0A5.002 5.002 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901z"/>
+                    </svg>
+                </div>
+                <h3>No new requests</h3>
+                <p>When a customer sends you a job it shows up right here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="ff-list">
+                @foreach (var req in Model.LatestRequests)
+                {
+                    <div class="ff-list-row">
+                        <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = req.CustomerName, ImageUrl = req.CustomerPhotoUrl, Size = "sm" })" />
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-semibold text-truncate">@req.CustomerName</div>
+                            <div class="ff-muted-note text-truncate">@req.ServiceName &middot; @req.Location</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="ff-muted-note mb-1">@FindFix.LocalTime.Relative(req.DateCreated)</div>
+                            <form asp-controller="Technician" asp-action="Accept" asp-route-id="@req.Id" method="post">
+                                <button type="submit" class="btn btn-brand btn-sm">Accept</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <aside class="d-flex flex-column gap-3">
+        <section class="card-panel">
+            <h2 class="ff-panel-title mb-3">Quick menu</h2>
+            <div class="ff-menu-list">
+                @foreach (var item in Model.Menu.Items.Where(i => !i.IsActive))
+                {
+                    <a href="@item.Url" class="ff-menu-item">
+                        <span class="ff-menu-item-label">
+                            @item.Label
+                            @if (item.Count.HasValue)
+                            {
+                                <span class="ff-section-count">@item.Count</span>
+                            }
+                        </span>
+                        <span class="ff-muted-note d-block">@item.Description</span>
+                    </a>
+                }
+            </div>
+        </section>
+
+        <section class="card-panel">
+            <h2 class="ff-panel-title mb-1">Availability</h2>
+            <p class="ff-muted-note mb-3">
+                @(Model.IsAvailable
+                    ? "Customers can find you in search."
+                    : "You are hidden from search while this is off.")
+            </p>
+            <form asp-controller="Technician" asp-action="ToggleAvailability" method="post">
+                <button type="submit" class="btn @(Model.IsAvailable ? "btn-outline-secondary" : "btn-brand") btn-sm w-100">
+                    @(Model.IsAvailable ? "Hide from search" : "Show in search")
+                </button>
+            </form>
+        </section>
+    </aside>
+</div>
+
+@if (Model.LatestActive.Any())
+{
+    <section class="card-panel">
+        <div class="ff-panel-head">
+            <h2 class="ff-panel-title">Work in progress</h2>
+            <a asp-controller="Technician" asp-action="Requests" asp-route-status="InProgress" class="ff-panel-link">Manage jobs &rarr;</a>
+        </div>
+        <div class="row g-2">
+            @foreach (var job in Model.LatestActive)
+            {
+                <div class="col-md-4">
+                    <div class="ff-job-tile">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = job.CustomerName, ImageUrl = job.CustomerPhotoUrl, Size = "sm" })" />
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-truncate">@job.CustomerName</div>
+                                <div class="ff-muted-note text-truncate">@job.ServiceName</div>
+                            </div>
+                        </div>
+                        <span class="badge @(job.Status == FindFix.Models.JobStatus.Accepted ? "bg-info text-dark" : "bg-primary")">
+                            @(job.Status == FindFix.Models.JobStatus.Accepted ? "Accepted" : "In progress")
+                        </span>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}

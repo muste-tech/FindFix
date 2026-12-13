@@ -1,59 +1,233 @@
-@model List<FindFix.Models.JobRequest> 
- @{
-    ViewData ["Title"] = "My Requests";
- }
- <h2>My Requests</h2>
- @if(TempData["Message"] != null)
- {
-    <div class="alert alert-info">@TempData["Message"]</div>
- }
- @if(!Model.Any())
- {
-    <p>You haven't sent a requests yet</p>
- }
-else{
-    foreach(var req in Model)
+@model List<FindFix.Models.JobRequest>
+@inject Microsoft.AspNetCore.Identity.UserManager<FindFix.Models.ApplicationUser> UserManager
+@{
+    ViewData["Title"] = "My Requests";
+    var currentUserId = UserManager.GetUserId(User);
+
+    // The tab badge mirrors what the page shows: jobs still needing action.
+    // With paging it comes from the controller, not just this page of results.
+    var openCount = ViewBag.OpenCount as int? ??
+                    Model.Count(j => j.Status == FindFix.Models.JobStatus.pending ||
+                                     j.Status == FindFix.Models.JobStatus.Accepted ||
+                                     j.Status == FindFix.Models.JobStatus.InProgress);
+
+    var currentStatus = ViewBag.Status as string;
+    var page = ViewBag.Page as int? ?? 1;
+    var totalPages = ViewBag.TotalPages as int? ?? 1;
+    var totalCount = ViewBag.TotalCount as int? ?? Model.Count;
+
+    var filters = new (string? Value, string Label)[]
     {
-        <div class="border rounded p-3 mb-3">
-            <div class="d-flex justify-content-between align-items-start">
-                <div class="d-flex align-items-start gap-2">
-                    <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = req.Technician.User.FullName, ImageUrl = req.Technician.ProfileImageUrl, Size = "sm" })" />
-                    <div>
-                        <p class="mb-1"><strong>Technician:</strong> @req.Technician.User.FullName</p>
-                        <p class="mb-1"><strong>Service:</strong> @req.Service.Name</p>
-                        <p class="mb-1"><strong>Status:</strong> @req.Status</p>
+        (null, "All"),
+        ("pending", "Waiting"),
+        ("Accepted", "Accepted"),
+        ("InProgress", "In progress"),
+        ("Completed", "Completed"),
+        ("Declined", "Declined"),
+        ("Cancelled", "Cancelled")
+    };
+
+    string StatusClass(FindFix.Models.JobStatus status) => status switch
+    {
+        FindFix.Models.JobStatus.pending => "bg-warning text-dark",
+        FindFix.Models.JobStatus.Accepted => "bg-info text-dark",
+        FindFix.Models.JobStatus.InProgress => "bg-primary",
+        FindFix.Models.JobStatus.Completed => "bg-success",
+        FindFix.Models.JobStatus.Declined => "bg-danger",
+        FindFix.Models.JobStatus.Cancelled => "bg-secondary",
+        _ => "bg-secondary"
+    };
+
+    string StatusLabel(FindFix.Models.JobStatus status) => status switch
+    {
+        FindFix.Models.JobStatus.pending => "Waiting for the technician",
+        FindFix.Models.JobStatus.Accepted => "Accepted",
+        FindFix.Models.JobStatus.InProgress => "In progress",
+        FindFix.Models.JobStatus.Completed => "Completed",
+        FindFix.Models.JobStatus.Declined => "Declined",
+        FindFix.Models.JobStatus.Cancelled => "Cancelled",
+        _ => status.ToString()
+    };
+}
+
+<partial name="_SectionMenu" model='FindFix.Services.SectionMenu.ForCustomer("MyRequests", openCount)' />
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Your jobs</p>
+        <h1 class="ff-page-title">My requests</h1>
+        <p class="ff-page-sub">Every job you have sent, newest first.</p>
+    </div>
+    <div class="ff-page-actions">
+        <a asp-controller="Customer" asp-action="Index" class="btn btn-brand">Find a technician</a>
+    </div>
+</header>
+
+<div class="ff-filter-row">
+    @foreach (var f in filters)
+    {
+        var isActive = string.Equals(currentStatus, f.Value, StringComparison.OrdinalIgnoreCase) ||
+                       (currentStatus == null && f.Value == null);
+        <a asp-controller="Customer" asp-action="MyRequests" asp-route-status="@f.Value"
+           class="ff-filter-pill @(isActive ? "active" : "")"
+           aria-current="@(isActive ? "true" : null)">@f.Label</a>
+    }
+    <span class="ff-muted-note ms-2">@totalCount request@(totalCount == 1 ? "" : "s")</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="ff-empty">
+        <div class="ff-empty-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 0h5.5v1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5h1V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z"/>
+                <path d="M9 0h1.5v4H9V0z"/>
+            </svg>
+        </div>
+        @if (currentStatus == null)
+        {
+            <h3>You haven't sent a request yet</h3>
+            <p>Browse technicians and send your first job request.</p>
+            <a asp-controller="Customer" asp-action="Index" class="btn btn-brand btn-sm">Browse technicians</a>
+        }
+        else
+        {
+            <h3>No requests with that status</h3>
+            <p>Try a different filter to see the rest of your jobs.</p>
+            <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary btn-sm">Show all</a>
+        }
+    </div>
+}
+else
+{
+    foreach (var req in Model)
+    {
+        <article class="card-panel mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div class="d-flex align-items-start gap-3 min-w-0">
+                    <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = req.Technician.User.FullName, ImageUrl = req.Technician.ProfileImageUrl, Size = "md" })" />
+                    <div class="min-w-0">
+                        <h2 class="h6 mb-1">
+                            <a asp-controller="Customer" asp-action="Details" asp-route-id="@req.TechnicianId" class="tech-card-name">@req.Technician.User.FullName</a>
+                        </h2>
+                        <div class="ff-muted-note mb-2">
+                            @req.Service.Name &middot; sent @FindFix.LocalTime.Format(req.DateCreated)
+                        </div>
+                        <span class="badge @StatusClass(req.Status)">@StatusLabel(req.Status)</span>
                     </div>
                 </div>
-            </div>
-            <p class="mb-1"><strong>Description:</strong> @req.Description</p>
-            <p class="mb-1"><strong>Location:</strong> @req.Location</p>
-            <p class="mb-1"><strong>Sent:</strong> @req.DateCreated.ToString("dd MMM yyyy")</p>
-            @if (!string.IsNullOrEmpty(req.FaultPhotoUrl))
-            {
-                <div class="mb-2">
-                    <div class="text-muted small mb-1">Fault photo (click to enlarge)</div>
-                    <img src="@req.FaultPhotoUrl"
-                         alt="Fault photo for job #@req.Id"
-                         class="ff-thumb ff-photo"
-                         data-photo="@req.FaultPhotoUrl"
-                         data-photo-title="Fault photo - job #@req.Id"
-                         tabindex="0"
-                         role="button"
-                         aria-label="View the fault photo in full size" />
+                <div class="text-md-end">
+                    @if (!string.IsNullOrWhiteSpace(req.Technician.User.PhoneNumber))
+                    {
+                        <div class="ff-kv-label">Technician phone</div>
+                        <a href="tel:@req.Technician.User.PhoneNumber" class="fw-semibold">@req.Technician.User.PhoneNumber</a>
+                    }
+                    else
+                    {
+                        <span class="ff-muted-note">No phone on file</span>
+                    }
                 </div>
-            }
-            @if(req.Status== FindFix.Models.JobStatus.Completed && req.Review == null)
-            {
-              <a asp-controller="Customer" asp-action="LeaveReview" asp-route-JobRequestId="@req.Id" class="btn btn-primary">Leave a Review</a>
-            }
-            @if (req.Status == FindFix.Models.JobStatus.pending)
-            {
-                <form asp-controller="Customer" asp-action="CancelRequest" asp-route-id="@req.Id" method="post"
-                      onsubmit="return confirm('Cancel this request?');" class="mt-2">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancel request</button>
-                </form>
-            }
-        </div>
+            </div>
+
+            <hr class="ff-divider" />
+
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <div class="ff-kv-label">Problem</div>
+                    <p class="mb-3 ff-break">@req.Description</p>
+                    <div class="ff-kv-label">Location</div>
+                    <p class="mb-0">@req.Location</p>
+
+                    @if (req.Status == FindFix.Models.JobStatus.Declined && !string.IsNullOrWhiteSpace(req.DeclineReason))
+                    {
+                        <div class="ff-danger-box mt-3">
+                            <strong>Technician declined:</strong> @req.DeclineReason
+                        </div>
+                    }
+                    else if (req.Status == FindFix.Models.JobStatus.Cancelled && !string.IsNullOrWhiteSpace(req.CancellationNote))
+                    {
+                        <div class="alert alert-secondary py-2 small mt-3 mb-0">
+                            <strong>Your cancellation note:</strong> @req.CancellationNote
+                        </div>
+                    }
+                </div>
+                <div class="col-md-4">
+                    @if (!string.IsNullOrEmpty(req.FaultPhotoUrl))
+                    {
+                        <div class="ff-kv-label mb-1">Fault photo (click to enlarge)</div>
+                        <img src="@req.FaultPhotoUrl"
+                             alt="Fault photo for job #@req.Id"
+                             class="ff-thumb ff-photo"
+                             data-photo="@req.FaultPhotoUrl"
+                             data-photo-title="Fault photo - job #@req.Id"
+                             tabindex="0"
+                             role="button"
+                             aria-label="View the fault photo in full size" />
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a asp-controller="Customer" asp-action="Details" asp-route-id="@req.TechnicianId" class="btn btn-outline-secondary btn-sm">
+                    View technician
+                </a>
+
+                @{
+                    var unread = req.Messages.Count(m => m.SenderUserId != currentUserId && !m.ReadByRecipient);
+                }
+                <a asp-controller="JobMessages" asp-action="Index" asp-route-id="@req.Id" class="btn btn-outline-secondary btn-sm">
+                    Messages
+                    @if (unread > 0)
+                    {
+                        <span class="badge bg-danger ms-1">@unread new</span>
+                    }
+                </a>
+
+                @if (req.Status == FindFix.Models.JobStatus.Completed && req.Review == null)
+                {
+                    <a asp-controller="Customer" asp-action="LeaveReview" asp-route-JobRequestId="@req.Id" class="btn btn-brand btn-sm">Leave a review</a>
+                }
+                else if (req.Review != null)
+                {
+                    <a asp-controller="Customer" asp-action="EditReview" asp-route-id="@req.Review.Id" class="btn btn-outline-success btn-sm">
+                        Edit your review
+                    </a>
+                }
+
+                @if (req.Status == FindFix.Models.JobStatus.pending)
+                {
+                    <form asp-controller="Customer" asp-action="CancelRequest" asp-route-id="@req.Id" method="post"
+                          onsubmit="return confirm('Cancel this request?');" class="d-flex flex-wrap gap-2 align-items-center ms-md-auto">
+                        <input type="text" name="note" maxlength="400" class="form-control form-control-sm"
+                               style="max-width: 220px" placeholder="Reason (optional)"
+                               aria-label="Reason for cancelling job #@req.Id" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel request</button>
+                    </form>
+                }
+            </div>
+        </article>
+    }
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Request pages">
+            <ul class="pagination justify-content-center">
+                <li class="page-item @(page <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-controller="Customer" asp-action="MyRequests"
+                       asp-route-status="@currentStatus" asp-route-page="@(page - 1)">Previous</a>
+                </li>
+                @for (var i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")">
+                        <a class="page-link" asp-controller="Customer" asp-action="MyRequests"
+                           asp-route-status="@currentStatus" asp-route-page="@i">@i</a>
+                    </li>
+                }
+                <li class="page-item @(page >= totalPages ? "disabled" : "")">
+                    <a class="page-link" asp-controller="Customer" asp-action="MyRequests"
+                       asp-route-status="@currentStatus" asp-route-page="@(page + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
     }
 }
-<a asp-controller="Customer" asp-action="Search" class="btn btn-secondary">Find another Technician</a>

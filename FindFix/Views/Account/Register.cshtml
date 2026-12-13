@@ -1,56 +1,87 @@
 @model FindFix.Models.ViewModels.RegisterViewModel
 @{
-    ViewData ["Title"]= "Sign Up";
+    ViewData["Title"] = "Sign up";
+    var selectedRole = string.IsNullOrWhiteSpace(Model.Role) ? "Customer" : Model.Role;
 }
-<h2>Sign Up</h2>
-<form asp-controller="Account" asp-action ="Register" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <div class="form-group">
-        <label asp-for="FullName"></label>
-        <input asp-for="FullName" class="form-control">
-        <span asp-validation-for="FullName" class="text-danger"></span>
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-10">
+        <div class="text-center mb-4">
+            <a class="ff-brand justify-content-center" asp-controller="Home" asp-action="Index">
+                <span class="ff-brand-mark" aria-hidden="true">F</span>
+                <span class="ff-brand-name">FindFix</span>
+            </a>
+        </div>
+
+        <section class="card-panel">
+            <h1 class="ff-page-title mb-1">Create an account</h1>
+            <p class="ff-page-sub mb-4">One account is enough: you can hire someone, and offer your own skills too.</p>
+
+            <form asp-controller="Account" asp-action="Register" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label"></label>
+                    <input asp-for="FullName" class="form-control" autocomplete="name">
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="email">
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                    <small class="text-muted">We send a confirmation link before the account can log in.</small>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label asp-for="Password" class="form-label"></label>
+                        <div class="input-group">
+                            <input asp-for="Password" id="Password" class="form-control" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('Password', this)">Show</button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <div class="input-group">
+                            <input asp-for="ConfirmPassword" id="ConfirmPassword" class="form-control" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('ConfirmPassword', this)">Show</button>
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <label asp-for="Role" class="form-label">How will you mostly use FindFix?</label>
+                    <select asp-for="Role" class="form-select">
+                        <option value="Customer" selected="@(selectedRole == "Customer")">I want to find someone to do a job</option>
+                        <option value="Technician" selected="@(selectedRole == "Technician")">I want to offer my skills and get jobs</option>
+                    </select>
+                    <small class="text-muted">You can switch between hiring and working at any time.</small>
+                </div>
+
+                <button type="submit" class="btn btn-brand w-100 mt-3">Create account</button>
+            </form>
+
+            <p class="text-muted mt-3 mb-0 text-center">
+                Already registered?
+                <a asp-controller="Account" asp-action="Login">Log in</a>
+            </p>
+        </section>
     </div>
-    <div class="form-group">
-            <label asp-for="Email"></label>
-        <input asp-for="Email" class="form-control">
-        <span asp-validation-for="Email" class="text-danger"></span>
-    </div>
-     <div class="form-group">
-            <label asp-for="Password"></label>
-            <div class="input-group">
-                    <input asp-for="Password" id="Password" class="form-control">
-                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('Password', this)">Show</button>
-            </div>
-        
-        <span asp-validation-for="Password" class="text-danger"></span>
-    </div>
-     <div class="form-group">
-            <label asp-for="ConfirmPassword"></label>
-         <div class="input-group">
-                    <input asp-for="ConfirmPassword" id="ConfirmPassword" class="form-control">
-                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('ConfirmPassword', this)">Show</button>
-            </div>
-        <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
-    </div>
-     <div class="form-group">
-            <label> I am a:</label>
-        <select asp-for="Role" class="form-control">
-        <option value="Customer">Customer</option>
-        <option value="Technician">Technician</option>
-        </select>
-    </div>
-    <button type="submit" class="btn btn-primary">Sign Up</button>
-</form>
-<script>
-    function togglePassword(fieldId, button){
-        const input = document.getElementById(fieldId);
-        if(input.type === "password"){
-            input.type = "text";
-            button.textContent = "Hide";
+</div>
+
+@section Scripts {
+    <script>
+        function togglePassword(fieldId, button) {
+            const input = document.getElementById(fieldId);
+            if (input.type === "password") {
+                input.type = "text";
+                button.textContent = "Hide";
+            } else {
+                input.type = "password";
+                button.textContent = "Show";
+            }
         }
-        else {
-             input.type = "password";
-            button.textContent = "Show";
-        }
-    }
-</script>
+    </script>
+}

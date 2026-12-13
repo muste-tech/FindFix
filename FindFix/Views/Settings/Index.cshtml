@@ -1,0 +1,83 @@
+@model FindFix.Models.ViewModels.SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Account</p>
+        <h1 class="ff-page-title">Settings</h1>
+        <p class="ff-page-sub">Choose how FindFix talks to you.</p>
+    </div>
+    <div class="ff-page-actions">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div>
+</header>
+
+<form asp-controller="Settings" asp-action="Index" method="post" class="ff-narrow-wide">
+    @Html.AntiForgeryToken()
+
+    <section class="card-panel mb-3">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <h2 class="ff-panel-title mb-1">Job notifications</h2>
+                <p class="ff-muted-note mb-2">
+                    Get a browser alert the moment a job you sent or received changes status
+                    (accepted, started, completed or cancelled).
+                </p>
+                <code id="ffPermissionState">Checking your browser...</code>
+            </div>
+            <div class="form-check form-switch fs-4 mb-0">
+                <input asp-for="NotificationsEnabled" class="form-check-input" role="switch" id="notifySwitch" />
+                <label class="form-check-label visually-hidden" for="notifySwitch">Enable job notifications</label>
+            </div>
+        </div>
+        <div id="ffPermissionHelp" class="alert alert-warning mt-3 mb-0 d-none">
+            Your browser has blocked notifications for this site. Allow them in the browser's
+            site settings, then turn the switch on again.
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-brand">Save settings</button>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            var state = document.getElementById("ffPermissionState");
+            var help = document.getElementById("ffPermissionHelp");
+            var toggle = document.getElementById("notifySwitch");
+
+            if (!("Notification" in window)) {
+                state.textContent = "This browser does not support notifications.";
+                return;
+            }
+
+            function show() {
+                var p = Notification.permission;
+                if (p === "granted") {
+                    state.textContent = "This browser allows FindFix notifications.";
+                    help.classList.add("d-none");
+                } else if (p === "denied") {
+                    state.textContent = "This browser is blocking FindFix notifications.";
+                    help.classList.remove("d-none");
+                } else {
+                    state.textContent = "This browser has not decided yet - you will be asked once.";
+                }
+            }
+
+            show();
+
+            // Asking on submit keeps the prompt tied to a clear user action
+            toggle.addEventListener("change", function () {
+                if (!toggle.checked || Notification.permission !== "default") {
+                    return;
+                }
+                Notification.requestPermission().then(show);
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "Access denied";
+    var returnUrl = ViewBag.ReturnUrl as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="text-center mb-4">
+            <h1 class="ff-page-title mb-2">That page is not for this account</h1>
+            <p class="ff-page-sub mx-auto">
+                You are signed in, but this area belongs to a different type of account.
+                Use the links below to get back to your own pages.
+            </p>
+        </div>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="row g-3 justify-content-center">
+                @if (User.IsInRole("Customer"))
+                {
+                    <div class="col-md-4">
+                        <a asp-controller="Customer" asp-action="Index" class="ff-choice">
+                            <h3>Customer dashboard</h3>
+                            <p class="ff-muted-note mb-0">Find technicians and track your requests.</p>
+                        </a>
+                    </div>
+                }
+                @if (User.IsInRole("Technician"))
+                {
+                    <div class="col-md-4">
+                        <a asp-controller="Technician" asp-action="Index" class="ff-choice">
+                            <h3>Technician dashboard</h3>
+                            <p class="ff-muted-note mb-0">See new job requests and manage your profile.</p>
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a asp-controller="Technician" asp-action="CompleteProfile" class="ff-choice">
+                            <h3>My profile</h3>
+                            <p class="ff-muted-note mb-0">Keep your services and area up to date.</p>
+                        </a>
+                    </div>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="col-md-4">
+                        <a asp-controller="Admin" asp-action="Index" class="ff-choice">
+                            <h3>Admin dashboard</h3>
+                            <p class="ff-muted-note mb-0">Technicians, customers and services.</p>
+                        </a>
+                    </div>
+                }
+                <div class="col-md-4">
+                    <a asp-controller="Home" asp-action="Index" class="ff-choice">
+                        <h3>Home</h3>
+                        <p class="ff-muted-note mb-0">Search for a technician or check your account.</p>
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="text-center">
+                <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl" class="btn btn-brand">Log in</a>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Go to home</a>
+            </div>
+        }
+    </div>
+</div>

@@ -1,73 +1,90 @@
-
 @model FindFix.Models.ViewModels.TechnicianProfileViewModel
 @{
-    ViewData ["Title"] = "Complete Your Profile";
-        var states =(ViewBag.States as List<string>) ?? new  List<string>();
-    var areas =(ViewBag.Areas as List<string>) ?? new  List<string>();
-    var selectedState = ViewBag.SelectedState as string ;
-
+    ViewData["Title"] = "My Profile";
+    var areas = (ViewBag.Areas as List<string>) ?? new List<string>();
+    var serviceGroups = Model.AllServices
+        .GroupBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
+        .OrderBy(g => g.Key)
+        .ToList();
+    var savedQuals = Model.Qualifications.Where(q => !string.IsNullOrWhiteSpace(q.Title)).ToList();
 }
-<h2>Complete Your Profile </h2>
-<p>Tell customers about your service before you start receiving job requests.</p>
+<partial name="_SectionMenu" model='FindFix.Services.SectionMenu.ForTechnician("CompleteProfile")' />
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Technician profile</p>
+        <h1 class="ff-page-title">My profile</h1>
+        <p class="ff-page-sub">Tell customers what you do and where you work. A complete profile gets more requests.</p>
+    </div>
+    <div class="ff-page-actions">
+        <a asp-controller="Technician" asp-action="Index" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+</header>
+
 <form asp-controller="Technician" asp-action="CompleteProfile" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="All" class="text-danger"> </div>
-    <div class="form-group">
-        <label asp-for="Description"></label>
-        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Description" class="text-danger"></span>
-    </div>
-      <div class="mb-3">
-         <label asp-for="ProfilePhoto" class="form-label fw-semibold">Profile photo (optional)</label>
-         <input type="file" asp-for="ProfilePhoto" class="form-control" accept=".jpg, .jpeg, .png, .webp"/>
-         <small class="text-muted">JPG, PNG or WEBP. up to 5 MB.</small>
-    </div>
-    @if(!string.IsNullOrEmpty(Model.ProfileImageUrl))
-    {
-        <div class="d-flex align-items-center gap-3 mb-3">
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <section class="card-panel mb-3">
+        <h2 class="ff-panel-title mb-3">About you</h2>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
             <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = User.Identity?.Name ?? "Me", ImageUrl = Model.ProfileImageUrl, Size = "lg" })" />
-            <div class="text-muted small">Your picture is oval everywhere it appears.<br />Click it to see the full photo.</div>
+            <div class="min-w-0">
+                <label asp-for="ProfilePhoto" class="form-label mb-1">Profile photo (optional)</label>
+                <input asp-for="ProfilePhoto" type="file" class="form-control" accept=".jpg, .jpeg, .png, .webp" />
+                <small class="text-muted">JPG, PNG or WEBP, up to 5 MB.</small>
+            </div>
         </div>
-    }
-    <div class="mb-3">
-        <label class="form-label fw-semibold" for="location">Area on / around campus</label>
-        <select name="location" id="location" class="form-select">
-            <option value="">-- Choose an area --</option>
-            @if (!string.IsNullOrWhiteSpace(Model.Location) && !areas.Contains(Model.Location))
-            {
-                <option value="@Model.Location" selected>@Model.Location (saved)</option>
-            }
-            @foreach(var a in areas)
-            {
-                <option value="@a" selected="@(a == Model.Location)">@a</option>
-            }
-        </select>
-        <small class="text-muted">Gates, hostels, faculties and every lodge area around FUTA are listed.</small>
-    </div>
-  
-    <div class="form-group">
-        <label asp-for="YearsOfExperience"></label>
-        <input asp-for="YearsOfExperience" type="number" min="0" max="60" class="form-control" />
-        <span asp-validation-for="YearsOfExperience" class="text-danger"></span>
-    </div>
-    <div class="form-group">
-        <label asp-for="PhoneNumber">Phone number (Shown to customer who booked you)</label>
-        <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 09160693906" />
-        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
-    </div>
-     <div class="form-group">
-        <label class="fw-semibold mb-1">Services Offered</label>
-        <p class="text-muted small mb-2">Tick everything you can do. Customers pick from this list when they search.</p>
-        @{
-            var serviceGroups = Model.AllServices
-                .GroupBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
-                .OrderBy(g => g.Key)
-                .ToList();
-        }
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"
+                      placeholder="e.g. I fix wiring, sockets and fans, and I bring my own tools."></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+    </section>
+
+    <section class="card-panel mb-3">
+        <h2 class="ff-panel-title mb-3">Area and contact</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="location">Area on / around campus</label>
+                <select name="location" id="location" class="form-select">
+                    <option value="">Choose an area</option>
+                    @if (!string.IsNullOrWhiteSpace(Model.Location) && !areas.Contains(Model.Location))
+                    {
+                        <option value="@Model.Location" selected>@Model.Location (saved)</option>
+                    }
+                    @foreach (var a in areas)
+                    {
+                        <option value="@a" selected="@(a == Model.Location)">@a</option>
+                    }
+                </select>
+                <small class="text-muted">Gates, hostels, faculties and every lodge area around FUTA are listed.</small>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="YearsOfExperience" class="form-label"></label>
+                <input asp-for="YearsOfExperience" type="number" min="0" max="60" class="form-control" />
+                <span asp-validation-for="YearsOfExperience" class="text-danger"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="PhoneNumber" class="form-label">Phone number</label>
+                <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 09160693906" />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                <small class="text-muted">Shown only to the customer who books you.</small>
+            </div>
+        </div>
+    </section>
+
+    <section class="card-panel mb-3">
+        <h2 class="ff-panel-title mb-1">Services offered</h2>
+        <p class="ff-panel-sub mb-3">Tick everything you can do. Customers pick from this list when they search.</p>
+
         <div class="row g-2">
             @foreach (var group in serviceGroups)
             {
                 <div class="col-md-6">
-                    <div class="border rounded p-3 h-100">
+                    <div class="ff-job-tile h-100">
                         <div class="fw-semibold mb-2">@group.Key</div>
                         @foreach (var service in group)
                         {
@@ -86,77 +103,87 @@
             }
         </div>
         <span asp-validation-for="SelectedServiceIds" class="text-danger"></span>
-    </div> 
-    @{
-        var savedQuals = Model.Qualifications.Where(q => !string.IsNullOrWhiteSpace(q.Title)).ToList();
-    }
-    <div class="card-panel mb-3">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-semibold mb-0">Qualifications</h6>
+    </section>
+
+    <section class="card-panel mb-3">
+        <div class="ff-panel-head">
             <div>
+                <h2 class="ff-panel-title">Qualifications</h2>
+                <p class="ff-panel-sub">Optional certificates help the admin verify you.</p>
+            </div>
+            <div class="d-flex gap-2">
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="showQualEditor(true)">Edit</button>
                 <button type="button" class="btn btn-brand btn-sm" onclick="showQualEditor(true, true)">Add</button>
+            </div>
         </div>
-    </div>
-    @if(!savedQuals.Any())
-    {
-        <p class="text-muted mb-0">No qualifications added yet. This is optional.</p>
-    }
-    else
-    {
-        <ul class="list-unstyled mb-0" id="qualList">
-            @foreach(var q in savedQuals)
-            {
-                <li class="mb-1">
-                    <strong>@q.Title</strong>
-                    @if(!string.IsNullOrWhiteSpace(q.Institution)){<span>, @q.Institution</span>}
-                    @if(q.Year>0){<span class="text-muted">(@q.Year)</span>}
-                </li>
-            }
-        </ul>
-    }
-   
-    <div id="qualEditor" class="mt-3" style="display: none;">
-    @for(int i = 0; i < Model.Qualifications.Count; i++) 
-    {
-        <div class="row g-2 mb-2">
-            <div class="col-md-4">
-            <input asp-for="Qualifications[i].Title" class="form-control" placeholder="Certificate name" />
-            </div>
-           <div class="col-md-4">
-            <input asp-for="Qualifications[i].Institution" class="form-control" placeholder="Institution" />
-            </div>
-           <div class="col-md-4">
-            <input asp-for="Qualifications[i].Year" class="form-control" placeholder="Year earned" />
-            </div>
-           <div class="col-md-8">
-            <input asp-for="Qualifications[i].Document" type="file" class="form-control"
-                   accept=".pdf, .jpg, .jpeg, .png, .webp" />
-            <input asp-for="Qualifications[i].DocumentUrl" type="hidden" />
-            <small class="text-muted">Certificate file (optional). PDF or image, up to 10 MB.</small>
-             </div>
-           <div class="col-md-4">
-            <span asp-validation-for="Qualifications[i].Year" class="text-danger"></span>
-             </div>
-        </div>
-    }
-    <small class="text-muted">Leave a row empty to skip it.</small>
-    </div>
-</div>
-    <button type="submit" class="btn btn-primary">Save Profile</button>
 
+        @if (!savedQuals.Any())
+        {
+            <p class="text-muted mb-0">No qualifications added yet. This is optional.</p>
+        }
+        else
+        {
+            <ul class="list-unstyled mb-0">
+                @foreach (var q in savedQuals)
+                {
+                    <li class="mb-1">
+                        <strong>@q.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(q.Institution))
+                        {
+                            <span>, @q.Institution</span>
+                        }
+                        @if (q.Year > 0)
+                        {
+                            <span class="text-muted">(@q.Year)</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <div id="qualEditor" class="mt-3" style="display: none;">
+            @for (int i = 0; i < Model.Qualifications.Count; i++)
+            {
+                <div class="row g-2 mb-2">
+                    <div class="col-md-4">
+                        <input asp-for="Qualifications[i].Title" class="form-control" placeholder="Certificate name" aria-label="Certificate name" />
+                    </div>
+                    <div class="col-md-4">
+                        <input asp-for="Qualifications[i].Institution" class="form-control" placeholder="Institution" aria-label="Institution" />
+                    </div>
+                    <div class="col-md-4">
+                        <input asp-for="Qualifications[i].Year" class="form-control" placeholder="Year earned" aria-label="Year earned" />
+                    </div>
+                    <div class="col-md-8">
+                        <input asp-for="Qualifications[i].Document" type="file" class="form-control"
+                               accept=".pdf, .jpg, .jpeg, .png, .webp" />
+                        <input asp-for="Qualifications[i].DocumentUrl" type="hidden" />
+                        <small class="text-muted">Certificate file (optional). PDF or image, up to 10 MB.</small>
+                    </div>
+                    <div class="col-md-4">
+                        <span asp-validation-for="Qualifications[i].Year" class="text-danger"></span>
+                    </div>
+                </div>
+            }
+            <small class="text-muted">Leave a row empty to skip it.</small>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-brand">Save profile</button>
+        <a asp-controller="Technician" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
 </form>
-@section Scripts{
+
+@section Scripts {
     <script>
         function showQualEditor(show, addBlank) {
             var editor = document.getElementById("qualEditor");
-            editor.style.display = show? "block" : "none";
-            if(addBlank)
-            {
-                // Blank rows are left in place; epty titles are ignored when saving
-                editor.scrollIntoView({behavior: "smooth"});
+            editor.style.display = show ? "block" : "none";
+            if (addBlank) {
+                // Blank rows are left in place; empty titles are ignored when saving
+                editor.scrollIntoView({ behavior: "smooth" });
             }
         }
     </script>
 }
-   

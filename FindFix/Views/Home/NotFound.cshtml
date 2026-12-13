@@ -1,0 +1,44 @@
+@{
+    ViewData["Title"] = "Page not found";
+    var code = ViewData["StatusCode"] as int? ?? 404;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <section class="card-panel text-center py-5">
+            <div class="ff-empty-icon mx-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                    <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+                </svg>
+            </div>
+            <div class="display-6 fw-bold" style="color: var(--brand-200);">@code</div>
+            <h1 class="ff-page-title mt-1 mb-2">We couldn't find that page</h1>
+            <p class="ff-page-sub mx-auto mb-4">
+                The link may be old, or the page may have moved. Nothing is broken on your account.
+            </p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a asp-controller="Home" asp-action="Index" class="btn btn-brand">Back to home</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    if (User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Admin" asp-action="Index" class="btn btn-outline-secondary">Admin dashboard</a>
+                    }
+                    else if (User.IsInRole("Technician"))
+                    {
+                        <a asp-controller="Technician" asp-action="Index" class="btn btn-outline-secondary">Technician dashboard</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">My requests</a>
+                    }
+                }
+                else
+                {
+                    <a asp-controller="Customer" asp-action="Search" class="btn btn-outline-secondary">Browse technicians</a>
+                }
+            </div>
+        </section>
+    </div>
+</div>

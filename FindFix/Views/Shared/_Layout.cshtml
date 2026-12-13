@@ -1,4 +1,19 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    string NavClass(string c, string? a = null)
+    {
+        var match = string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) &&
+                    (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase));
+        return match ? "ff-nav-link active" : "ff-nav-link";
+    }
+
+    var displayName = User.Identity?.Name ?? "";
+    var shortName = displayName.Contains('@') ? displayName.Split('@')[0] : displayName;
+    var initial = string.IsNullOrWhiteSpace(shortName) ? "?" : shortName.Trim().Substring(0, 1).ToUpperInvariant();
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -11,103 +26,127 @@
 </head>
 
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">FindFix</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        @if (User.IsInRole("Customer"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Customer" asp-action="Index">Dashboard</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Customer" asp-action="Search">Find a Technician</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Customer" asp-action="MyRequests">My Requests</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Technician"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Technician" asp-action="Index">Dashboard</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Technician" asp-action="Requests">Job Requests</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Technician" asp-action="CompleteProfile">My Profile</a>
-                            </li>
-                        }
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Admin" asp-action="Services">Services</a>
-                            </li>
-                        }
-                    </ul>
-                    <ul class="navbar-nav">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <span class="navbar-text me-3">@User.Identity.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
-                                </form>
-                            </li>
-                        }
-                        else
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Account" asp-action="Login">Log in</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-controller="Account" asp-action="Register">Sign up</a>
-                            </li>
-                        }
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main class="container py-4">
-            @if (TempData["Message"] != null)
-            {
-                <div class="alert alert-info">@TempData["Message"]</div>
-            }
-            @if (TempData["ConfirmLink"] != null)
-            {
-                <div class="alert alert-warning">
-                    <p class="mb-1"><strong>Development mode:</strong> no mail server is configured.</p>
-                    <p class="mb-0"><a href="@TempData["ConfirmLink"]">Confirm this new account</a></p>
-                </div>
-            }
-            <div class="card-panel">
-                @RenderBody()
-            </div>
-        </main>
-    </div>
+    <header class="ff-header">
+        <div class="ff-shell">
+            <nav class="ff-nav" aria-label="Main navigation">
+                <a class="ff-brand" asp-controller="Home" asp-action="Index" aria-label="FindFix home">
+                    <span class="ff-brand-mark" aria-hidden="true">F</span>
+                    <span>
+                        <span class="ff-brand-name">FindFix</span>
+                        <span class="ff-brand-tag">FUTA services</span>
+                    </span>
+                </a>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - FindFix - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                <div class="ff-nav-links">
+                    <a class="@NavClass("Home", "Index")" asp-controller="Home" asp-action="Index">Home</a>
+
+                    @if (User.IsInRole("Customer"))
+                    {
+                        <a class="@NavClass("Customer", "Index")" asp-controller="Customer" asp-action="Index">Dashboard</a>
+                        <a class="@NavClass("Customer", "Search")" asp-controller="Customer" asp-action="Search">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                            </svg>
+                            Search
+                        </a>
+                        <a class="@NavClass("Customer", "MyRequests")" asp-controller="Customer" asp-action="MyRequests">My requests</a>
+                    }
+
+                    @if (User.IsInRole("Technician"))
+                    {
+                        <a class="@NavClass("Technician", "Index")" asp-controller="Technician" asp-action="Index">Dashboard</a>
+                        <a class="@NavClass("Technician", "Requests")" asp-controller="Technician" asp-action="Requests">Job requests</a>
+                        <a class="@NavClass("Technician", "CompleteProfile")" asp-controller="Technician" asp-action="CompleteProfile">Profile</a>
+                        <a class="@NavClass("Technician", "Reviews")" asp-controller="Technician" asp-action="Reviews">Reviews</a>
+                    }
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a class="@NavClass("Admin", "Index")" asp-controller="Admin" asp-action="Index">Admin</a>
+                        <a class="@NavClass("Admin", "Services")" asp-controller="Admin" asp-action="Services">Services</a>
+                        <a class="@NavClass("Admin", "Locations")" asp-controller="Admin" asp-action="Locations">Areas</a>
+                    }
+                </div>
+
+                <div class="ff-nav-user">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a class="ff-user-chip" asp-controller="Settings" asp-action="Index" title="Account settings">
+                            <span class="ff-user-avatar" aria-hidden="true">@initial</span>
+                            <span class="ff-user-name">@shortName</span>
+                        </a>
+                        <a class="ff-icon-btn" asp-controller="Settings" asp-action="Index" title="Settings" aria-label="Settings">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                                <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/>
+                                <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/>
+                            </svg>
+                        </a>
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline-secondary btn-sm" asp-controller="Account" asp-action="Login">Log in</a>
+                        <a class="btn btn-brand btn-sm" asp-controller="Account" asp-action="Register">Sign up</a>
+                    }
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main class="ff-main" id="main">
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert alert-info alert-dismissible fade show" role="status">
+                @TempData["Message"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+            </div>
+        }
+        @if (TempData["ConfirmLink"] != null)
+        {
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <strong>Development mode:</strong> no mail server is configured.
+                <a href="@TempData["ConfirmLink"]" class="alert-link">Confirm this new account</a>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="ff-footer">
+        <div class="ff-shell">
+            <div class="ff-footer-grid">
+                <div>
+                    <a class="ff-brand mb-2" asp-controller="Home" asp-action="Index">
+                        <span class="ff-brand-mark" aria-hidden="true">F</span>
+                        <span class="ff-brand-name">FindFix</span>
+                    </a>
+                    <p class="ff-muted-note mb-0 mt-2" style="max-width: 34ch;">
+                        Connecting students and trusted local professionals across the FUTA campus in Akure.
+                    </p>
+                </div>
+                <div>
+                    <h6>Find help</h6>
+                    <a asp-controller="Customer" asp-action="Search">Browse technicians</a>
+                    <a asp-controller="Account" asp-action="Register" asp-route-role="Technician">Become a technician</a>
+                    <a asp-controller="Customer" asp-action="MyRequests">My requests</a>
+                </div>
+                <div>
+                    <h6>About</h6>
+                    <a asp-controller="Home" asp-action="Index">Home</a>
+                    <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+                    <a asp-controller="Settings" asp-action="Index">Settings</a>
+                </div>
+            </div>
+            <div class="ff-footer-note">
+                <span>&copy; 2026 FindFix. FUTA campus services.</span>
+                <span>Made for students, by students.</span>
+            </div>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

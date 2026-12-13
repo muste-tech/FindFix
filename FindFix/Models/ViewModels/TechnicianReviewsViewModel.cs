@@ -10,6 +10,10 @@ public class TechnicianReviewRow
     public string CustomerName {get; set;} = string.Empty;
     public string ServiceName {get; set;} = string.Empty;
     public int JobRequestId {get; set;}
+    public string? TechnicianReply {get; set;}
+    public DateTime? ReplyDate {get; set;}
+    public bool IsReported {get; set;}
+    public string? ReportReason {get; set;}
 }
 public class TechnicianReviewsViewModel
 {

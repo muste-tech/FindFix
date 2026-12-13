@@ -1,28 +1,50 @@
 @model FindFix.Models.ViewModels.LeaveReviewViewModel
 @{
-    ViewData ["Title"] = "Leave a Review";
+    ViewData["Title"] = "Leave a Review";
 }
-<h2>Leave a Review</h2>
-<p>For <strong>@Model.ServiceName</strong> with <strong>@Model.TechnicianName</strong></p>
-<form asp-controller="Customer" asp-action="LeaveReview" method="post">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Customer" asp-action="MyRequests">My requests</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Leave a review</li>
+    </ol>
+</nav>
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Completed job</p>
+        <h1 class="ff-page-title">Leave a review</h1>
+        <p class="ff-page-sub">For <strong>@Model.ServiceName</strong> with <strong>@Model.TechnicianName</strong>.</p>
+    </div>
+</header>
+
+<form asp-controller="Customer" asp-action="LeaveReview" method="post" class="ff-narrow">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
     <input type="hidden" asp-for="JobRequestId">
-    <div class="form-group">
-        <label asp-for="Rating"></label>
-        <select asp-for="Rating" class="form-control">
-            <option value="">-- Select a rating --</option>
-            <option value="5">5 - Excellent </option>
-            <option value="4">4 - Good </option>
-            <option value="3">3 - Average</option>
-            <option value="2">2 - Poor</option>
-            <option value="1">1 - Very Poor</option>
-        </select>
-        <span asp-validation-for="Rating" class="text-danger"></span>
+
+    <section class="card-panel mb-3">
+        <div class="mb-3">
+            <label asp-for="Rating" class="form-label"></label>
+            <select asp-for="Rating" class="form-select">
+                <option value="">Select a rating</option>
+                <option value="5">5 - Excellent</option>
+                <option value="4">4 - Good</option>
+                <option value="3">3 - Average</option>
+                <option value="2">2 - Poor</option>
+                <option value="1">1 - Very Poor</option>
+            </select>
+            <span asp-validation-for="Rating" class="text-danger"></span>
+        </div>
+
+        <div>
+            <label asp-for="Comment" class="form-label"></label>
+            <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Optional comment..."></textarea>
+            <span asp-validation-for="Comment" class="text-danger"></span>
+            <small class="text-muted">Be honest but fair. The technician can reply to what you write.</small>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-brand">Submit review</button>
+        <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">Cancel</a>
     </div>
-    <div class="form-group">
-        <label asp-for="Comment"></label>
-        <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Optional comment..."></textarea>
-         <span asp-validation-for="Comment" class="text-danger"></span>
-    </div>
-    <button type="submit" class="btn btn-primary">Submit Review </button>
 </form>

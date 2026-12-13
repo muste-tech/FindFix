@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 using FindFix.Data;
 using FindFix.Models;
@@ -31,11 +32,28 @@ public class AccountController : Controller
         _logger = logger;
    }
 
+    /// <summary>
+    /// Shown when a signed-in user opens a page that belongs to another role.
+    /// Without this, Identity would send them back to the login page even
+    /// though they are already logged in, which looks like a bug.
+    /// </summary>
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Register()
+    public IActionResult AccessDenied(string? returnUrl)
     {
+        ViewBag.ReturnUrl = returnUrl;
         return View();
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult Register(string? role)
+    {
+        // The home page sends people here with the role already chosen
+        return View(new RegisterViewModel
+        {
+            Role = role == "Technician" ? "Technician" : "Customer"
+        });
     }
 
     [AllowAnonymous]
@@ -67,7 +85,15 @@ public class AccountController : Controller
             return View(model);
        }
        var role = model.Role == "Technician" ? "Technician" : "Customer";
-       await _userManager.AddToRoleAsync(user, role);
+       var roleResult = await _userManager.AddToRoleAsync(user, role);
+       if (!roleResult.Succeeded)
+       {
+           foreach (var error in roleResult.Errors)
+           {
+               ModelState.AddModelError(string.Empty, error.Description);
+           }
+           return View(model);
+       }
        if (role == "Customer")
        {
         _context.Customers.Add(new Customer
@@ -212,24 +238,30 @@ public class AccountController : Controller
             return View(model);
         }
         var user = await _userManager.FindByEmailAsync(model.Email);
+        if (user == null)
+        {
+            // Signed in but the account vanished mid-request (deleted between
+            // password check and lookup) — fall through to Home, don't throw.
+            return RedirectToAction("Index", "Home");
+        }
         if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
         {
             return Redirect (returnUrl);
         }
-        if (await _userManager.IsInRoleAsync(user!, "Customer"))
+        if (await _userManager.IsInRoleAsync(user, "Customer"))
         {
             return RedirectToAction("Index", "Customer");
         }
-        else if (await _userManager.IsInRoleAsync(user!, "Technician"))
+        else if (await _userManager.IsInRoleAsync(user, "Technician"))
         {
-          var technician = await _context.Technicians.FirstOrDefaultAsync(t => t.UserId == user!.Id);
+          var technician = await _context.Technicians.FirstOrDefaultAsync(t => t.UserId == user.Id);
           if (technician != null && !technician.IsProfileComplete)
           {
             return RedirectToAction("CompleteProfile", "Technician");
           }
             return RedirectToAction("Index", "Technician");
         }
-         else if (await _userManager.IsInRoleAsync(user!, "Admin"))
+         else if (await _userManager.IsInRoleAsync(user, "Admin"))
         {
             return RedirectToAction("Index", "Admin");
         }
@@ -254,6 +286,7 @@ public class AccountController : Controller
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("password-reset")]
     public async Task<IActionResult> ForgotPassword(string email)
     {
         if (string.IsNullOrWhiteSpace(email))

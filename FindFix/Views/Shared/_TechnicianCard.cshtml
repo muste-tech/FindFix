@@ -1,0 +1,67 @@
+@model FindFix.Models.ViewModels.TechnicianCardViewModel
+@{
+    var detailUrl = Url.Action("Details", "Customer", new { id = Model.Id });
+}
+<article class="tech-card">
+    <div class="d-flex align-items-start gap-3">
+        <a href="@detailUrl" class="flex-shrink-0" aria-label="Open @Model.FullName's profile">
+            <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = Model.FullName, ImageUrl = Model.ProfileImageUrl, Size = "md" })" />
+        </a>
+        <div class="flex-grow-1 min-w-0">
+            <h3 class="h6 mb-1">
+                <a href="@detailUrl" class="tech-card-name">@Model.FullName</a>
+                @if (Model.IsVerified)
+                {
+                    <span class="badge bg-success align-middle ms-1">Verified</span>
+                }
+            </h3>
+            <div class="d-flex flex-wrap align-items-center gap-2 small mb-1">
+                @if (Model.ReviewCount > 0)
+                {
+                    <span class="ff-stars" title="@Model.AverageRating.ToString("0.0") out of 5">
+                        @for (var i = 1; i <= 5; i++)
+                        {
+                            <span class="@(i <= Math.Round(Model.AverageRating) ? "on" : "off")">&#9733;</span>
+                        }
+                    </span>
+                    <span class="text-muted">@Model.AverageRating.ToString("0.0") (@Model.ReviewCount)</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">New</span>
+                }
+                <span class="text-muted">&middot;</span>
+                <span class="text-muted">@Model.YearsOfExperience yr@(Model.YearsOfExperience == 1 ? "" : "s") exp</span>
+            </div>
+            <div class="small text-muted">
+                <span class="ff-pin" aria-hidden="true">&#128205;</span> @(string.IsNullOrWhiteSpace(Model.Location) ? "Area not set" : Model.Location)
+            </div>
+        </div>
+    </div>
+
+    @if (Model.ServiceNames.Any())
+    {
+        <div class="d-flex flex-wrap gap-1 mt-3">
+            @foreach (var service in Model.ServiceNames.Take(3))
+            {
+                <span class="ff-chip">@service</span>
+            }
+            @if (Model.ServiceNames.Count > 3)
+            {
+                <span class="ff-chip ff-chip-muted">+@(Model.ServiceNames.Count - 3) more</span>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="tech-card-desc mt-2 mb-0">@Model.Description</p>
+    }
+
+    <div class="d-flex gap-2 mt-auto pt-3">
+        <a href="@detailUrl" class="btn btn-brand btn-sm flex-grow-1">View &amp; request</a>
+        <a href="@(detailUrl)#reviews" class="btn btn-outline-secondary btn-sm" aria-label="See @Model.FullName's reviews">
+            @(Model.ReviewCount > 0 ? $"{Model.ReviewCount} review{(Model.ReviewCount == 1 ? "" : "s")}" : "Reviews")
+        </a>
+    </div>
+</article>

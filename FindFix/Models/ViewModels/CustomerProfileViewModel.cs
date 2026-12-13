@@ -14,6 +14,7 @@ public class CustomerProfileViewModel
     public string? PhoneNumber {get; set;}
 
     [Required]
+    [StringLength(255)]
     public string Location {get; set;} = string.Empty;
 
     public string? ProfileImageUrl {get; set;}

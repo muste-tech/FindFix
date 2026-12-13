@@ -1,0 +1,49 @@
+@model FindFix.Models.ViewModels.LeaveReviewViewModel
+@{
+    ViewData["Title"] = "Edit your review";
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Customer" asp-action="MyRequests">My requests</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Edit review</li>
+    </ol>
+</nav>
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Your feedback</p>
+        <h1 class="ff-page-title">Edit your review</h1>
+        <p class="ff-page-sub">For <strong>@Model.ServiceName</strong> with <strong>@Model.TechnicianName</strong>.</p>
+    </div>
+</header>
+
+<form asp-controller="Customer" asp-action="EditReview" asp-route-id="@Model.JobRequestId" method="post" class="ff-narrow">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <input type="hidden" asp-for="JobRequestId">
+
+    <section class="card-panel mb-3">
+        <div class="mb-3">
+            <label asp-for="Rating" class="form-label"></label>
+            <select asp-for="Rating" class="form-select">
+                <option value="">Select a rating</option>
+                <option value="5">5 - Excellent</option>
+                <option value="4">4 - Good</option>
+                <option value="3">3 - Average</option>
+                <option value="2">2 - Poor</option>
+                <option value="1">1 - Very Poor</option>
+            </select>
+            <span asp-validation-for="Rating" class="text-danger"></span>
+        </div>
+
+        <div>
+            <label asp-for="Comment" class="form-label"></label>
+            <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Optional comment..."></textarea>
+            <span asp-validation-for="Comment" class="text-danger"></span>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-brand">Save changes</button>
+        <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

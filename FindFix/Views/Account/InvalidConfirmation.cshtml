@@ -1,9 +1,17 @@
 @{
-    ViewData ["Title"] = "Link not valid";
+    ViewData["Title"] = "Link not valid";
 }
-<h2>That link is not valid</h2>
-<p>The confirmation or reset link is missing information, has already been used, or has expired.</p>
-<p>
-    <a asp-controller="Account" asp-action="Login">Go to log in</a> &middot;
-    <a asp-controller="Account" asp-action="ForgotPassword">Request a new password link</a>
-</p>
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-9">
+        <section class="card-panel text-center">
+            <h1 class="ff-page-title mb-2">That link is not valid</h1>
+            <p class="ff-page-sub mx-auto">
+                The confirmation or reset link is missing information, has already been used, or has expired.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                <a asp-controller="Account" asp-action="Login" class="btn btn-brand">Go to log in</a>
+                <a asp-controller="Account" asp-action="ForgotPassword" class="btn btn-outline-secondary">Request a new link</a>
+            </div>
+        </section>
+    </div>
+</div>

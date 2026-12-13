@@ -1,5 +1,3 @@
-using Microsoft.Win32.SafeHandles;
-
 namespace FindFix.Models.ViewModels;
 public class SearchViewModel
 {
@@ -14,7 +12,19 @@ public class SearchViewModel
 
     public string? SelectedState {get; set;}
     public string? SelectedAreas{get; set;}
-   
+
+    /// <summary>Optional technician-name search, e.g. "tunde".</summary>
+    public string? NameQuery {get; set;}
+
+    /// <summary>Lowest average rating to show; null or 0 means no filter.</summary>
+    public int? MinRating {get; set;}
+
+    /// <summary>Paging for the results list (the search is open to guests, so it must stay bounded).</summary>
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 12;
+    public int TotalPages { get; set; } = 1;
+    public int TotalCount { get; set; }
+
 }
 
 public class ServiceGroupViewModel

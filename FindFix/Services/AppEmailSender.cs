@@ -1,4 +1,5 @@
 
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -47,7 +48,16 @@ public class AppEmailSender : IAppEmailSender
                 Timeout = 10_000
             };
             var port = int.TryParse(_config["Email:Port"], out var p) ? p : 465;
-            await client.ConnectAsync(host, port, SecureSocketOptions.SslOnConnect);
+
+            // 465 speaks TLS from the first byte; 587 starts plain and upgrades.
+            var socketOptions = port switch
+            {
+                465 => SecureSocketOptions.SslOnConnect,
+                587 => SecureSocketOptions.StartTls,
+                _ => SecureSocketOptions.Auto
+            };
+
+            await client.ConnectAsync(host, port, socketOptions);
             var username = _config["Email:Username"];
             var password = _config["Email:Password"];
             if (!string.IsNullOrWhiteSpace(username) && !string.IsNullOrWhiteSpace(password))

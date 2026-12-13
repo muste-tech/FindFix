@@ -210,8 +210,17 @@ public static class LocationSeeder
         {
             futa = new Location { Name = FutaStateName, isActive = true };
             context.Locations.Add(futa);
-            await context.SaveChangesAsync();
-            logger.LogInformation("Created the {State} state.", FutaStateName);
+            try
+            {
+                await context.SaveChangesAsync();
+                logger.LogInformation("Created the {State} state.", FutaStateName);
+            }
+            catch (DbUpdateException ex) when (RatingService.IsUniqueViolation(ex))
+            {
+                // Another instance created it at the same moment — reload theirs.
+                context.Entry(futa).State = EntityState.Detached;
+                futa = await context.Locations.FirstAsync(l => l.Name == FutaStateName);
+            }
         }
         else if (!futa.isActive)
         {

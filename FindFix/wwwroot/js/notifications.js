@@ -1,17 +1,14 @@
 // FindFix real-time job notifications.
 // Job status changes are pushed from the server over SignalR (/hubs/notifications).
+// The on/off choice lives on the user's account (Settings); the server simply skips
+// anyone who has turned it off, so no stale local flag can override that.
 (function () {
     "use strict";
 
-    const STORAGE_KEY = "findfixNotifications";
     const connection = new signalR.HubConnectionBuilder()
         .withUrl("/hubs/notifications")
         .withAutomaticReconnect()
         .build();
-
-    function enabled() {
-        return localStorage.getItem(STORAGE_KEY) === "on";
-    }
 
     function notify(text) {
         if (!("Notification" in window) || Notification.permission !== "granted") {
@@ -36,9 +33,7 @@
         if (!message) {
             return;
         }
-        if (enabled()) {
-            notify(message);
-        }
+        notify(message);
         if (onRequestListPage()) {
             window.location.reload();
         }
@@ -48,18 +43,4 @@
         // Logged for debugging only; the rest of the page keeps working
         console.warn("FindFix notifications unavailable:", err && err.message);
     });
-
-    // Opt-in button used on the dashboards
-    window.enableJobNotifications = function () {
-        if (!("Notification" in window)) {
-            alert("This browser does not support notifications.");
-            return;
-        }
-        Notification.requestPermission().then(function (permission) {
-            if (permission === "granted") {
-                localStorage.setItem(STORAGE_KEY, "on");
-                new Notification("FindFix", { body: "Job notifications are now on." });
-            }
-        });
-    };
 })();

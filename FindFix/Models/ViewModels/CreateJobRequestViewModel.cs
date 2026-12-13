@@ -14,6 +14,7 @@ namespace FindFix.Models.ViewModels;
         [StringLength (1000)]
         public string Description{get; set;} = string.Empty;
         [Required]
+        [StringLength(255)]
         public string Location {get; set;} = string.Empty;
 
         /// <summary>Areas around FUTA, for the location dropdown.</summary>

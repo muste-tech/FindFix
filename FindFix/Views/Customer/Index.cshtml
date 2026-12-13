@@ -1,36 +1,184 @@
+﻿@model FindFix.Models.ViewModels.CustomerDashboardViewModel
 @{
-    ViewData ["Title"] = "Customer Dashboard";
-}
-<h2>Welcome, @User.Identity?.Name</h2>
-<p class="text-muted">Find a technician on campus, send a request, and review the work when it is done.</p>
+    ViewData["Title"] = "Dashboard";
 
-<div class="row g-3 mt-1">
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">Find a technician</h3>
-            <p class="text-muted">Search by service and area around FUTA, then open a profile to send a request.</p>
-            <a asp-controller="Customer" asp-action="Search" class="btn btn-brand">Find a Technician</a>
+    var selectedServices = Model.ServiceGroups
+        .SelectMany(g => g.Services)
+        .Where(s => Model.SelectedServiceIds.Contains(s.Id))
+        .ToList();
+
+    string NextPage(int page) => Url.Action("Index", "Customer", new
+    {
+        serviceIds = Model.SelectedServiceIds,
+        areaQuery = Model.SelectedArea,
+        page
+    }) ?? "#";
+
+    string FilterUrl(int? serviceId) => Url.Action("Index", "Customer", new
+    {
+        serviceIds = serviceId.HasValue ? new[] { serviceId.Value } : null,
+        areaQuery = Model.SelectedArea
+    }) ?? "#";
+}
+<partial name="_SectionMenu" model='FindFix.Services.SectionMenu.ForCustomer("Index", Model.OpenRequests)' />
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">Customer dashboard</p>
+        <h1 class="ff-page-title">Hi, @Model.FirstName</h1>
+        <p class="ff-page-sub">Find someone around campus, send a request, then track the job from here.</p>
+    </div>
+    <div class="ff-page-actions">
+        <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">
+            My requests
+            @if (Model.OpenRequests > 0)
+            {
+                <span class="badge bg-warning ms-1">@Model.OpenRequests</span>
+            }
+        </a>
+        <a asp-controller="Customer" asp-action="EditProfile" class="btn btn-outline-secondary">Profile</a>
+    </div>
+</header>
+
+@if (Model.ActiveJobs.Any())
+{
+    <section class="mb-4">
+        <div class="ff-panel-head">
+            <h2 class="ff-panel-title">In progress</h2>
+            <a asp-controller="Customer" asp-action="MyRequests" asp-route-status="InProgress" class="ff-panel-link">All jobs &rarr;</a>
+        </div>
+        <div class="row g-2">
+            @foreach (var job in Model.ActiveJobs.Take(3))
+            {
+                <div class="col-md-4">
+                    <a asp-controller="Customer" asp-action="MyRequests" class="ff-choice">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <partial name="_Avatar" model="@(new FindFix.Models.ViewModels.AvatarViewModel { Name = job.TechnicianName, ImageUrl = job.TechnicianPhotoUrl, Size = "sm" })" />
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-truncate">@job.TechnicianName</div>
+                                <div class="ff-muted-note text-truncate">@job.ServiceName</div>
+                            </div>
+                        </div>
+                        <span class="badge @job.StatusClass">@job.StatusLabel</span>
+                    </a>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+<section class="ff-search-bar mb-4">
+    <div class="ff-panel-head">
+        <div>
+            <h2 class="ff-panel-title">Find a technician</h2>
+            <p class="ff-panel-sub">@Model.TotalCount technician@(Model.TotalCount == 1 ? "" : "s") available</p>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">My requests</h3>
-            <p class="text-muted">Track the jobs you have sent and leave a review when a job is completed.</p>
-            <a asp-controller="Customer" asp-action="MyRequests" class="btn btn-outline-secondary">View My Requests</a>
+
+    <form method="get" asp-controller="Customer" asp-action="Index">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label" for="serviceIds">What do you need?</label>
+                @{
+                    var pickedServiceId = Model.SelectedServiceIds.Count == 1
+                        ? Model.SelectedServiceIds[0].ToString()
+                        : string.Empty;
+                }
+                <select name="serviceId" id="serviceIds" class="form-select" aria-label="Filter by service">
+                    <option value="">Any service</option>
+                    @foreach (var group in Model.ServiceGroups)
+                    {
+                        <optgroup label="@group.Category">
+                            @foreach (var service in group.Services)
+                            {
+                                <option value="@service.Id" selected="@(service.Id.ToString() == pickedServiceId)">@service.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="areaQuery">Where?</label>
+                <select name="areaQuery" id="areaQuery" class="form-select">
+                    <option value="">Anywhere around campus</option>
+                    @foreach (var area in Model.Areas)
+                    {
+                        <option value="@area" selected="@(area == Model.SelectedArea)">@area</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-brand w-100">Show technicians</button>
+            </div>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">My profile</h3>
-            <p class="text-muted">Add your name, phone number, photo and the area you live in.</p>
-            <a asp-controller="Customer" asp-action="EditProfile" class="btn btn-outline-secondary">Edit My Profile</a>
+
+        @if (selectedServices.Any())
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                <span class="ff-muted-note">Filtering by:</span>
+                @foreach (var service in selectedServices)
+                {
+                    <span class="ff-chip">@service.Name</span>
+                }
+                <a asp-controller="Customer" asp-action="Index" asp-route-areaQuery="@Model.SelectedArea" class="ff-muted-note">Clear</a>
+            </div>
+        }
+
+        <div class="ff-filter-row mt-3 mb-0">
+            <a href="@Url.Action("Index", "Customer", new { areaQuery = Model.SelectedArea })"
+               class="ff-filter-pill @(Model.SelectedServiceIds.Count == 0 ? "active" : "")">All services</a>
+            @foreach (var group in Model.ServiceGroups)
+            {
+                var first = group.Services.FirstOrDefault();
+                if (first == null)
+                {
+                    continue;
+                }
+                var isActive = Model.SelectedServiceIds.Count == 1 && Model.SelectedServiceIds[0] == first.Id;
+                <a href="@FilterUrl(first.Id)" class="ff-filter-pill @(isActive ? "active" : "")">@group.Category</a>
+            }
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card-panel h-100">
-            <h3 class="h5">Job notifications</h3>
-            <p class="text-muted">Get a browser notification the moment a job you sent changes status.</p>
-            <button type="button" class="btn btn-outline-secondary" onclick="enableJobNotifications()">Turn on job notifications</button>
+    </form>
+</section>
+
+@if (!Model.Technicians.Any())
+{
+    <div class="ff-empty">
+        <div class="ff-empty-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+            </svg>
         </div>
+        <h3>No technicians match that filter yet</h3>
+        <p>Try another service group, or clear the area.</p>
+        <a asp-controller="Customer" asp-action="Index" class="btn btn-outline-secondary btn-sm">Show everyone</a>
     </div>
-</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var tech in Model.Technicians)
+        {
+            <div class="col-md-6 col-xl-4">
+                <partial name="_TechnicianCard" model="tech" />
+            </div>
+        }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <nav class="mt-4" aria-label="Technician pages">
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@NextPage(Model.Page - 1)">Previous</a>
+                </li>
+                <li class="page-item disabled">
+                    <span class="page-link">Page @Model.Page of @Model.TotalPages</span>
+                </li>
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@NextPage(Model.Page + 1)">Next</a>
+                </li>
+            </ul>
+        </nav>
+    }
+}

@@ -1,47 +1,88 @@
 @model FindFix.Models.ViewModels.CreateJobRequestViewModel
 @{
-    ViewData ["Title"] = "Request " + Model.TechnicianName;
+    ViewData["Title"] = "Request " + Model.TechnicianName;
 }
-<h2>Request @Model.TechnicianName</h2>
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Customer" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Customer" asp-action="Search">Search</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Request @Model.TechnicianName</li>
+    </ol>
+</nav>
+
+<header class="ff-page-head">
+    <div>
+        <p class="ff-eyebrow">New job request</p>
+        <h1 class="ff-page-title">Request @Model.TechnicianName</h1>
+        <p class="ff-page-sub">Describe the problem and say where it is. The technician will accept or decline.</p>
+    </div>
+</header>
+
 <form asp-controller="Customer" asp-action="RequestJob" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <input type="hidden"  asp-for="TechnicianId">
-    <div class="form-group">
-    <label >Which service do you need</label>
-    <select asp-for="ServiceId" class="form-control">
-        <option value="">--Select a service</option>
-       @foreach(var service in Model.AvailableServices)
-       {
-        <option value="@service.Id">@service.Name</option>
-       }
-    </select>
-    <span asp-validation-for="ServiceId" class="text-danger"></span>
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <input type="hidden" asp-for="TechnicianId">
+
+    <section class="card-panel mb-3">
+        <h2 class="ff-panel-title mb-3">What do you need?</h2>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="ServiceId" class="form-label">Which service do you need?</label>
+                <select asp-for="ServiceId" class="form-select">
+                    <option value="">Choose a service</option>
+                    @foreach (var group in Model.AvailableServices
+                        .GroupBy(s => string.IsNullOrWhiteSpace(s.Category) ? "Other" : s.Category)
+                        .OrderBy(g => g.Key))
+                    {
+                        <optgroup label="@group.Key">
+                            @foreach (var service in group)
+                            {
+                                <option value="@service.Id" selected="@(service.Id == Model.ServiceId)">@service.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+                <span asp-validation-for="ServiceId" class="text-danger"></span>
+                @if (Model.AvailableServices.Count == 0)
+                {
+                    <small class="text-danger d-block mt-1">This technician has not listed any services yet.</small>
+                }
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Location" class="form-label">Where is the job?</label>
+                <select asp-for="Location" class="form-select">
+                    <option value="">Choose an area</option>
+                    @if (!string.IsNullOrWhiteSpace(Model.Location) && !Model.Areas.Contains(Model.Location))
+                    {
+                        <option value="@Model.Location" selected>@Model.Location (saved)</option>
+                    }
+                    @foreach (var a in Model.Areas)
+                    {
+                        <option value="@a" selected="@(a == Model.Location)">@a</option>
+                    }
+                </select>
+                <span asp-validation-for="Location" class="text-danger"></span>
+                <small class="text-muted">Campus buildings, hostels, gates and the areas around them.</small>
+            </div>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="Description" class="form-label">What is the problem?</label>
+            <textarea asp-for="Description" class="form-control" rows="4"
+                      placeholder="Describe the problem, e.g. the socket in my room sparks when I plug in a charger."></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mt-3">
+            <label asp-for="FaultPhoto" class="form-label">Photo of the fault (optional)</label>
+            <input asp-for="FaultPhoto" type="file" class="form-control" accept=".jpg, .jpeg, .png, .webp" />
+            <small class="text-muted">JPG, PNG or WEBP, up to 5 MB. A photo helps the technician come prepared.</small>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-brand">Send request</button>
+        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.TechnicianId" class="btn btn-outline-secondary">Back to profile</a>
     </div>
-     <div class="form-group">
-    <label >Description</label>
-        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Describe the problem..."></textarea>
-    <span asp-validation-for="Description" class="text-danger"></span>
-    </div>
-    <div class="mb-3">
-          <label asp-for="FaultPhoto" class="form-label fw-semibold">Photo of the fault (optional)</label>
-          <input asp-for="FaultPhoto" type ="file" class="form-control" accept=".jpg, .jpeg, .png, .webp"/>
-          <small class="text-muted">JPG, PNG or WEBP, up to 5 MB.</small>
-    </div>
-    <div class="form-group">
-        <label asp-for="Location" class="fw-semibold">Where is the job?</label>
-        <select asp-for="Location" class="form-select">
-            <option value="">-- Choose an area --</option>
-            @if (!string.IsNullOrWhiteSpace(Model.Location) && !Model.Areas.Contains(Model.Location))
-            {
-                <option value="@Model.Location" selected>@Model.Location (saved)</option>
-            }
-            @foreach (var a in Model.Areas)
-            {
-                <option value="@a" selected="@(a == Model.Location)">@a</option>
-            }
-        </select>
-        <span asp-validation-for="Location" class="text-danger"></span>
-        <small class="text-muted">Campus buildings, hostels, gates and the areas around them.</small>
-    </div>
-    <button type="submit" class="btn btn-primary">Send Request</button>
 </form>

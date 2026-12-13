@@ -9,8 +9,11 @@ public class Service
     /// </summary>
     public string Category {get; set;} = string.Empty;
 
-    public string Description {get; set;} = string.Empty;
-    public string ImageUrl {get; set;} = string.Empty;
+    /// <summary>
+    /// Hidden services stay attached to old jobs and profiles but disappear from
+    /// the pickers, so the catalogue can be tidied without losing history.
+    /// </summary>
+    public bool IsActive {get; set;} = true;
     
     public List<Technician>  Technicians{get; set;} = new();
 
