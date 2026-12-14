@@ -78,6 +78,20 @@ namespace FindFix.Controllers;
             Status = j.Status
         };
 
+        // Same fair gate as the job actions: check the saved profile data,
+        // not the possibly-stale flag, so the dashboard never offers Accept
+        // to someone who would be turned away.
+        var canWork = await _context.Technicians.AsNoTracking()
+            .Include(t => t.Services).Include(t => t.User)
+            .Where(t => t.UserId == userId)
+            .Select(t => new { t.Description, t.Location, Phone = t.User.PhoneNumber, ActiveServices = t.Services.Count(s => s.IsActive) })
+            .FirstOrDefaultAsync();
+        var profileComplete = canWork is not null
+            && !string.IsNullOrWhiteSpace(canWork.Description)
+            && !string.IsNullOrWhiteSpace(canWork.Location)
+            && !string.IsNullOrWhiteSpace(canWork.Phone)
+            && canWork.ActiveServices > 0;
+
         var model = new TechnicianDashboardViewModel
         {
             FirstName = (user?.FullName ?? string.Empty)
@@ -86,7 +100,7 @@ namespace FindFix.Controllers;
             ProfileImageUrl = technician.ProfileImageUrl,
             IsAvailable = technician.IsAvailable,
             IsVerified = technician.IsVerified,
-            IsProfileComplete = technician.IsProfileComplete,
+            IsProfileComplete = profileComplete,
             AverageRating = technician.AverageRating,
             ReviewCount = technician.ReviewCount,
             Location = technician.Location,
@@ -391,6 +405,12 @@ namespace FindFix.Controllers;
         }).ToListAsync();
 
         ViewBag.PendingCount = await baseQuery.CountAsync(j => j.Status == JobStatus.pending);
+
+        var gate = await _context.Technicians.AsNoTracking()
+            .Include(t => t.Services).Include(t => t.User)
+            .FirstOrDefaultAsync(t => t.UserId == userId);
+        ViewBag.CanWork = AccountRules.CanWork(gate);
+
         ViewBag.Status = filter?.ToString();
         ViewBag.Page = page;
         ViewBag.TotalPages = totalPages;
@@ -417,7 +437,9 @@ namespace FindFix.Controllers;
     public async Task<IActionResult> StartJob (int id)
     {
         var userId = _userManager.GetUserId(User);
-        var technician = await _context.Technicians.FirstOrDefaultAsync(t=>t.UserId==userId);
+        var technician = await _context.Technicians
+            .Include(t => t.Services).Include(t => t.User)
+            .FirstOrDefaultAsync(t=>t.UserId==userId);
         if (technician == null)
         {
             return NotFound();
@@ -433,6 +455,13 @@ namespace FindFix.Controllers;
       if (AccountRules.IsSameAccount(jobRequest.Customer.UserId, technician.UserId))
       {
         return NotFound();
+      }
+      // Fair gate: no technician may work a job on an incomplete profile.
+      // The same check is applied to everyone; declining and messaging stay open.
+      if (!AccountRules.CanWork(technician))
+      {
+          TempData["Message"] = ProfileIncompleteMessage(technician);
+          return RedirectToAction("Requests");
       }
       if (jobRequest.Status == JobStatus.Accepted)
       {
@@ -450,7 +479,9 @@ namespace FindFix.Controllers;
     public async Task<IActionResult> Complete (int id)
     {
         var userId = _userManager.GetUserId(User);
-        var technician = await _context.Technicians.FirstOrDefaultAsync(t=>t.UserId==userId);
+        var technician = await _context.Technicians
+            .Include(t => t.Services).Include(t => t.User)
+            .FirstOrDefaultAsync(t=>t.UserId==userId);
         if (technician == null)
         {
             return NotFound();
@@ -466,6 +497,15 @@ namespace FindFix.Controllers;
       if (AccountRules.IsSameAccount(jobRequest.Customer.UserId, technician.UserId))
       {
         return NotFound();
+      }
+      // Fair gate: no technician may work a job on an incomplete profile.
+      // This only blocks moving work forward — the customer can still
+      // cancel, and the technician can still decline, message, or finish
+      // the profile and then complete the job.
+      if (!AccountRules.CanWork(technician))
+      {
+          TempData["Message"] = ProfileIncompleteMessage(technician);
+          return RedirectToAction("Requests");
       }
       if (jobRequest.Status == JobStatus.InProgress)
       {
@@ -559,7 +599,9 @@ namespace FindFix.Controllers;
    private async Task<IActionResult> UpdateStatus (int id, JobStatus newStatus, string? reason = null)
     {
         var userId = _userManager.GetUserId(User);
-        var technician = await _context.Technicians.FirstOrDefaultAsync(j=>j.UserId==userId);
+        var technician = await _context.Technicians
+            .Include(t => t.Services).Include(t => t.User)
+            .FirstOrDefaultAsync(j=>j.UserId==userId);
         if(technician==null)
         {
             return NotFound();
@@ -579,6 +621,15 @@ namespace FindFix.Controllers;
         if (newStatus == JobStatus.Accepted && !technician.IsAvailable)
         {
             TempData["Message"] = "You are currently hidden from search. Turn availability on before accepting jobs.";
+            return RedirectToAction("Requests");
+        }
+        // Fair gate: accepting work needs a complete profile (see
+        // AccountRules.CanWork). Declining stays open, so an incomplete
+        // technician can always say no, message the customer, or finish
+        // the profile first — nobody is trapped or favoured.
+        if (newStatus == JobStatus.Accepted && !AccountRules.CanWork(technician))
+        {
+            TempData["Message"] = ProfileIncompleteMessage(technician);
             return RedirectToAction("Requests");
         }
 
@@ -611,6 +662,18 @@ namespace FindFix.Controllers;
         return RedirectToAction("Requests");
     
     }
+    /// <summary>
+    /// Friendly explanation of why work is blocked, naming exactly what is
+    /// missing. Photo and qualifications are optional and never listed.
+    /// </summary>
+    private static string ProfileIncompleteMessage(Technician technician)
+    {
+        var missing = AccountRules.MissingProfileItems(technician);
+        return $"Please complete your profile before accepting or working on jobs — still missing: {string.Join(", ", missing)}. "
+             + "Open Complete profile, fill those in, then you can accept, start and complete work. "
+             + "You can still decline jobs and message customers meanwhile.";
+    }
+
     private async Task LoadLocationLists(TechnicianProfileViewModel model, string? stateQuery)
     {
        // FUTA-only: one state, so every area is available
