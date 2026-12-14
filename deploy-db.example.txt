@@ -13,6 +13,14 @@ Server=gateway-xxxx.aivencloud.com;Port=12345;Database=defaultdb;User=avnadmin;P
 --- Railway MySQL ($5/month credit, public TCP proxy) -------------------
 Server=roundhouse.proxy.rlwy.net;Port=YOUR_PROXY_PORT;Database=railway;User=root;Password=YOUR_PASSWORD;SslMode=Preferred;
 
+--- TiDB Cloud Starter ($0, MySQL-compatible) ----------------------------
+Server=gateway-xxxx.us-east-1.prod.aws.tidbcloud.com;Port=4000;Database=test;User=xxxx.root;Password=YOUR_PASSWORD;SslMode=Required;
+(TiDB notes: use the value from Connect -> Public for YOUR instance. The
+username includes a prefix like "xxxx.root" — copy it exactly, quotes and
+all, into User=. Database is usually "test" on a new Starter. Keep the
+spending limit at 0 so it stays free. Allow 0.0.0.0/0 in IP access list
+if your dialog asks — Vercel connects from many IPs.)
+
 --- Render MySQL / any host with a public endpoint ----------------------
 Server=YOUR_HOST;Port=3306;Database=findfix_db;User=findfix;Password=YOUR_PASSWORD;SslMode=Required;
 
