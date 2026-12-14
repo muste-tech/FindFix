@@ -1,0 +1,25 @@
+FindFix — LIVE DATABASE CONNECTION STRINGS (examples)
+=====================================================
+Copy the line for your provider, replace the YOUR_* parts with the
+host/user/password from your provider's dashboard, and paste it into
+Vercel:  Project Settings -> Environment Variables
+Variable name:  ConnectionStrings__DefaultConnection   (Production)
+The placeholder one in appsettings.json must NEVER be used in production
+(the app refuses to start with it, on purpose).
+
+--- Aiven MySQL Developer ($5/month, always on, 8 GB) -------------------
+Server=gateway-xxxx.aivencloud.com;Port=12345;Database=defaultdb;User=avnadmin;Password=YOUR_PASSWORD;SslMode=Required;
+
+--- Railway MySQL ($5/month credit, public TCP proxy) -------------------
+Server=roundhouse.proxy.rlwy.net;Port=YOUR_PROXY_PORT;Database=railway;User=root;Password=YOUR_PASSWORD;SslMode=Preferred;
+
+--- Render MySQL / any host with a public endpoint ----------------------
+Server=YOUR_HOST;Port=3306;Database=findfix_db;User=findfix;Password=YOUR_PASSWORD;SslMode=Required;
+
+Notes
+- SslMode: Required = always TLS, don't validate cert strictly;
+  Preferred = TLS if the server offers it. Most hosted MySQL needs Required.
+- Database name: use whatever database your provider created (Aiven:
+  "defaultdb", Railway: "railway"). You do NOT need to run CREATE DATABASE
+  — the app applies its EF migrations itself on first boot in Production.
+- Never commit a real connection string to git. Vercel env vars only.
